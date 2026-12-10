@@ -38,6 +38,21 @@
     padding-left:max(16px,env(safe-area-inset-left,0px));
     padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
 
+  /* 左側目錄導覽(寬螢幕顯示,置於置中內容的左側空白) */
+  .toc{position:fixed;top:0;left:0;height:100vh;width:calc((100vw - 884px)/2);
+    min-width:150px;max-width:234px;display:none;flex-direction:column;justify-content:center;
+    gap:3px;z-index:8;box-sizing:border-box;
+    padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:12px}
+  @media (min-width:1200px){.toc{display:flex}}
+  .toc-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--faint);padding:0 10px 7px}
+  .toc a{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted);
+    text-decoration:none;padding:6px 10px;border-radius:8px;border-left:2px solid transparent;
+    cursor:pointer;line-height:1.3}
+  .toc a:hover{color:var(--fg);background:var(--surface)}
+  .toc a.active{color:var(--accent);border-left-color:var(--accent);background:var(--surface);font-weight:600}
+  .toc a .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toc a .tnum{font-family:var(--mono);font-size:10px;color:var(--faint)}
   .masthead{border-bottom:2px solid var(--fg);padding-block:26px 16px;margin-top:8px}
   .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
@@ -114,6 +129,7 @@
     color:var(--faint);font-size:12px;text-align:center;line-height:1.8}
 </style>
 
+<nav class="toc" id="toc"></nav>
 <div class="wrap">
   <header class="masthead">
     <div class="topbar">
@@ -331,7 +347,7 @@ function render(){
   document.getElementById('subMeta').textContent=L('发布时间：2025/07/10 09:26（UTC+8）');
   document.getElementById('foot').textContent=L('依 CoinSummer 2025/7/10 原期重建的阅读版 · 排版与分类仿原报 · 繁简／深浅色可切换');
 
-  document.getElementById('report').innerHTML=REPORT.map(sec=>{
+  document.getElementById('report').innerHTML=REPORT.map((sec,si)=>{
     const n=countOf(sec);
     let body;
     if(sec.groups){
@@ -340,9 +356,24 @@ function render(){
         return `<div class="subhead">${esc(L(g.sub))}</div>${inner}`;
       }).join('');
     }else body=renderItems(sec.items);
-    return `<section class="cat"><div class="cat-head"><span class="cat-emoji">${sec.icon}</span>`+
+    return `<section class="cat" id="cat${si}"><div class="cat-head"><span class="cat-emoji">${sec.icon}</span>`+
       `<h2>${esc(L(sec.name))}</h2><span class="cat-count">${n} ${L('条')}</span></div>${body}</section>`;
   }).join('');
+
+  // 左側目錄
+  const toc=document.getElementById('toc');
+  toc.innerHTML=`<div class="toc-label">${L('目录')}</div>`+REPORT.map((sec,si)=>
+    `<a data-t="cat${si}"><span>${sec.icon}</span><span class="tn">${esc(L(sec.name))}</span>`+
+    `<span class="tnum">${countOf(sec)}</span></a>`).join('');
+  const links={};
+  toc.querySelectorAll('a').forEach(a=>{links[a.dataset.t]=a;
+    a.onclick=()=>document.getElementById(a.dataset.t)?.scrollIntoView({behavior:'smooth',block:'start'});});
+  if(window._obs)window._obs.disconnect();
+  window._obs=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){
+    Object.values(links).forEach(x=>x.classList.remove('active'));
+    links[e.target.id]&&links[e.target.id].classList.add('active');
+  }}),{rootMargin:'-15% 0px -75% 0px'});
+  REPORT.forEach((s,si)=>{const el=document.getElementById('cat'+si); if(el)window._obs.observe(el);});
 
   document.querySelectorAll('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
 }
