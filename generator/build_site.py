@@ -60,7 +60,6 @@ def build_archive():
     script = """
 <script>
 (function(){
-  var MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
   fetch('data/index.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(list){
     if(!list.length){document.getElementById('archlist').textContent='尚無晨報';return;}
     var byMon={},order=[];
@@ -75,7 +74,8 @@ def build_archive():
       byMon[label].forEach(function(it){
         var p=it.date.split('-'),y=p[0],m=parseInt(p[1],10),d=parseInt(p[2],10);
         var title='「CoinginAI晨报」'+y+'/'+m+'/'+d;
-        var meta=MON[parseInt(p[1],10)-1]+' '+p[2]+', '+y+' · COINGINAI · '+it.count+' 条';
+        var tm=(it.pub||'').split(' ').slice(1).join(' ');
+        var meta=(tm?tm+' · ':'')+it.count+' 条';
         html+='<a class="issue" href="report.html?d='+it.date+'">'+
               '<span class="it-title cv">'+title+'</span>'+
               '<span class="it-meta cv">'+meta+'</span></a>';
