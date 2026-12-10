@@ -29,7 +29,7 @@ jobs:
       - name: Build today's report
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          COINGIN_MODEL: ${{ vars.COINGIN_MODEL || 'claude-haiku-5-5' }}
+          COINGIN_MODEL: ${{ vars.COINGIN_MODEL || 'claude-sonnet-5-5' }}
         run: |
           python generator/build_auto.py
           python generator/build_site.py

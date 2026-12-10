@@ -91,24 +91,32 @@ def _prompt(flashes):
 
 def classify(flashes, model=None):
     """flashes: [{id,title,url}] -> {'classify': [{id,cat,sub}], 'watch': [...], 'risk': [...]}"""
+    import sys
     import anthropic  # 延迟匯入
     client = anthropic.Anthropic()  # 讀 ANTHROPIC_API_KEY
-    model = model or os.environ.get('COINGIN_MODEL', 'claude-haiku-5-5')
-    msg = client.messages.create(
+    model = model or os.environ.get('COINGIN_MODEL', 'claude-sonnet-5-5')
+    # 串流 + 较大 max_tokens,避免 thinking 占用预算导致工具输入被截断
+    with client.messages.stream(
         model=model,
-        max_tokens=4096,
+        max_tokens=8192,
         system=SYSTEM,
         tools=[TOOL],
         messages=[{"role": "user", "content": _prompt(flashes)}],
-    )
+    ) as stream:
+        msg = stream.get_final_message()
+
+    found = None
     for b in msg.content:
-        if getattr(b, 'type', '') == 'tool_use' and b.name == 'emit_report':
-            data = b.input  # SDK 已解析为 dict
-            data.setdefault('classify', [])
-            data.setdefault('watch', [])
-            data.setdefault('risk', [])
-            return data
-    raise RuntimeError('模型未调用 emit_report 工具;stop_reason=' + str(getattr(msg, 'stop_reason', '?')))
+        if getattr(b, 'type', '') == 'tool_use' and getattr(b, 'name', '') == 'emit_report':
+            found = b.input
+    n = len(found.get('classify', [])) if isinstance(found, dict) else -1
+    print(f"[classify] model={model} stop={getattr(msg,'stop_reason','?')} "
+          f"tool={'yes' if found is not None else 'no'} classify={n}", file=sys.stderr)
+    if not isinstance(found, dict):
+        raise RuntimeError('模型未调用 emit_report 工具;stop=' + str(getattr(msg, 'stop_reason', '?')))
+    for k in ('classify', 'watch', 'risk'):
+        found.setdefault(k, [])
+    return found
 
 
 if __name__ == '__main__':
