@@ -1,0 +1,266 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CoinginAI晨報</title>
+<style>
+  /* 版面:中文財經快訊牆 — 固定8格分類 + 來源色票 + 漲綠跌紅語意色 + 繁簡/深淺切換 */
+  :root{
+    --bg:#f4f2ec; --surface:#fffdf8; --surface-2:#efece3;
+    --fg:#1c1b18; --muted:#726d63; --faint:#9a948a;
+    --border:#e0dccf; --border-strong:#cfc9b8;
+    --accent:#1f5f8b; --accent-soft:#e3edf4;
+    --pos:#18794e; --neg:#b3261e; --gold:#9a6b16;
+    --s-odaily:#1f5f8b; --s-chain:#6d4aa7; --s-beats:#c05a1e; --s-site:#5c6b73;
+    --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    --serif:"Noto Serif TC","Songti TC",serif;
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#15140f; --surface:#1e1d17; --surface-2:#252319;
+    --fg:#eceae2; --muted:#a39d8f; --faint:#75705f;
+    --border:#312e24; --border-strong:#423e30;
+    --accent:#6fb3dd; --accent-soft:#1c2c38;
+    --pos:#5bc48b; --neg:#e98078; --gold:#d7a64a;
+    --s-odaily:#6fb3dd; --s-chain:#b399e0; --s-beats:#e39a63; --s-site:#9aa7ad;
+    color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#15140f; --surface:#1e1d17; --surface-2:#252319;
+    --fg:#eceae2; --muted:#a39d8f; --faint:#75705f;
+    --border:#312e24; --border-strong:#423e30;
+    --accent:#6fb3dd; --accent-soft:#1c2c38;
+    --pos:#5bc48b; --neg:#e98078; --gold:#d7a64a;
+    --s-odaily:#6fb3dd; --s-chain:#b399e0; --s-beats:#e39a63; --s-site:#9aa7ad;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{overflow-y:scroll;overflow-anchor:none}
+  body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.6;
+    font-size:15px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:860px;margin:0 auto;
+    padding-left:max(16px,env(safe-area-inset-left,0px));
+    padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+
+  /* 左側目錄導覽(寬螢幕顯示,置於置中內容的左側空白) */
+  .toc{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:calc(100vh - env(safe-area-inset-top,0px));
+    width:calc((100vw - 884px)/2);min-width:150px;max-width:234px;display:none;flex-direction:column;
+    justify-content:flex-start;gap:3px;z-index:8;box-sizing:border-box;overflow-y:auto;
+    padding-top:66px;padding-bottom:24px;
+    padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:12px}
+  @media (min-width:1200px){.toc{display:flex}}
+  .toc-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--faint);padding:0 10px 7px}
+  .toc a{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted);
+    text-decoration:none;padding:6px 10px;border-radius:8px;border-left:2px solid transparent;
+    cursor:pointer;line-height:1.3}
+  .toc a:hover{color:var(--fg);background:var(--surface)}
+  .toc a.active{color:var(--accent);border-left-color:var(--accent);background:var(--surface);font-weight:600}
+  .toc a .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toc a .tnum{font-family:var(--mono);font-size:10px;color:var(--faint)}
+  .masthead{border-bottom:2px solid var(--fg);padding-block:26px 16px;margin-top:8px}
+  .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);display:flex;align-items:center;gap:9px}
+  .kicker .dot{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  .controls{margin-left:auto;display:flex;gap:8px}
+  .seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:999px;overflow:hidden}
+  .seg button{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--surface);
+    border:none;padding:5px 12px;cursor:pointer}
+  .seg button.on{background:var(--accent);color:#fff}
+  .btn{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--surface);
+    border:1px solid var(--border-strong);border-radius:999px;padding:5px 12px;cursor:pointer}
+  .btn:hover{color:var(--fg);border-color:var(--accent)}
+  h1.title{font-family:var(--serif);font-weight:700;font-size:clamp(28px,6.5vw,44px);
+    line-height:1.08;margin:14px 0 10px;text-wrap:balance}
+  .subline{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+  .subline .date{font-family:var(--mono);color:var(--fg);font-size:15px;font-weight:600}
+
+  .note-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:18px 20px;margin-top:22px}
+  .note-card h2{font-family:var(--serif);font-size:16px;margin:0 0 10px;font-weight:700}
+  .note-card p{margin:0 0 9px;font-size:13.5px;color:var(--muted)}
+  .note-card p:last-child{margin-bottom:0}
+  .note-card b{color:var(--fg);font-weight:600}
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+
+  section.cat{margin-top:34px}
+  .cat-head{display:flex;align-items:center;gap:10px;position:sticky;
+    top:49px;background:var(--bg);z-index:5;
+    padding-block:10px;border-bottom:1.5px solid var(--border-strong)}
+  .cat-emoji{font-size:25px;line-height:1}
+  .cat-head h2{font-family:var(--serif);font-size:26px;font-weight:700;margin:0}
+  .cat-count{font-family:var(--mono);font-size:11px;color:var(--faint);margin-left:auto;
+    background:var(--surface-2);border-radius:999px;padding:3px 9px}
+  .subhead{font-family:var(--sans);font-size:15px;
+    color:var(--accent);margin:20px 0 7px;font-weight:700}
+
+  ul.feed{list-style:none;margin:0;padding:0}
+  ul.feed li{display:flex;gap:12px;align-items:baseline;padding:9px 2px;border-bottom:1px solid var(--border)}
+  ul.feed li:last-child{border-bottom:none}
+  .bullet{color:var(--faint);font-family:var(--mono);font-size:12px;flex:none;width:18px;
+    text-align:right;padding-top:2px}
+  .item-body{min-width:0;flex:1}
+  .item-title.pos{border-left:3px solid var(--pos);padding-left:9px}
+  .item-title.neg{border-left:3px solid var(--neg);padding-left:9px}
+  .src{display:inline-flex;align-items:center;font-family:var(--mono);font-size:10.5px;
+    padding:1px 7px;border-radius:5px;border:1px solid currentColor;flex:none;margin-top:2px;white-space:nowrap}
+  .src.odaily{color:var(--s-odaily)} .src.chain{color:var(--s-chain)}
+  .src.beats{color:var(--s-beats)} .src.site{color:var(--s-site)}
+
+  .proj{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:10px 2px;border-bottom:1px solid var(--border)}
+  .proj:last-child{border-bottom:none}
+  .proj .pn{font-weight:600;font-family:var(--sans);font-size:15px}
+  .proj .pc{color:var(--muted);font-size:12.5px}
+  .proj .meta{text-align:right;font-family:var(--sans);font-size:13px;color:var(--muted)}
+  .proj .num{color:var(--gold);font-weight:600}
+  .proj-key{font-size:11.5px;color:var(--faint);margin:2px 0 8px}
+  .proj-unit{text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--faint);padding:0 2px 6px}
+  .proj .num{font-variant-numeric:tabular-nums}
+  .empty{color:var(--faint);font-size:13px;font-style:italic;padding:10px 2px}
+  a.item-title{color:var(--fg);text-decoration:none}
+  a.item-title:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+  a.pn{color:var(--accent);text-decoration:none}
+  a.pn:hover{text-decoration:underline}
+  .tbl-wrap{overflow-x:auto;margin-top:2px}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:460px}
+  .tbl th,.tbl td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+  .tbl th{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;font-weight:600}
+  .tbl td.c{color:var(--muted)}
+  .tbl td.num,.tbl th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .tbl .pn{font-family:var(--sans);font-weight:600;font-size:13.5px}
+  .tbl .up{color:var(--pos)} .tbl .dn{color:var(--neg)} .tbl .dash{color:var(--faint)}
+  .newtag{font-family:var(--mono);font-size:9.5px;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:0 4px;margin-left:5px}
+
+  footer{margin:46px 0 20px;padding-top:18px;border-top:1px solid var(--border);
+    color:var(--faint);font-size:12px;text-align:center;line-height:1.8}
+</style>
+
+__NAV__
+<nav class="toc" id="toc"></nav>
+<div class="wrap">
+  <header class="masthead">
+    <div class="topbar">
+      <div class="kicker"><span class="dot"></span>COINGINAI · 晨報</div>
+    </div>
+    <h1 class="title" id="title"></h1>
+    <div class="subline"><span class="date" id="subMeta"></span></div>
+  </header>
+
+  <main id="report"></main>
+</div>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&family=Noto+Serif+TC:wght@700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
+<script>
+// ---- 繁簡轉換 (OpenCC)，載入失敗則退回簡體 ----
+let conv=null, canTW=false;
+try{ if(window.OpenCC){ conv=OpenCC.Converter({from:'cn',to:'tw'}); canTW=true; } }catch(e){ canTW=false; }
+let lang='tw';
+if(!canTW)lang='cn';
+try{const sv=localStorage.getItem('aicrypto-lang'); if(sv&&(sv==='cn'||canTW))lang=sv;}catch(e){}
+function L(s){ return (lang==='tw'&&conv)?conv(s):s; }  // 資料以簡體存，tw 時轉繁
+
+// 83 條原文連結(依原報順序,與條目一一對應)
+const URLS=__URLS__;
+// 项目列表:DefiLlama 即時篩選(TVL>500萬美元 且 近7天上線或24h變化>10%)
+const SCREEN=__SCREEN__;
+const META=__META__;
+let uidx=0;
+function tone(t){ // 語意色:偵測用簡體原文
+  if(/净流入|增持|买入|获利|盈利|套现|苏醒|囤/.test(t))return 'pos';
+  if(/净流出|抛售|卖出|减持|清仓|亏损|撤走|黑客|攻击|冻结|推迟|跑输/.test(t))return 'neg';
+  return '';
+}
+// ---- 7/10 原期內容(簡體,逐條照抄)----
+const REPORT=__REPORT__;
+
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function liItem(it,i){
+  const u=URLS[uidx++]||'#';
+  return `<li><span class="bullet">${String(i+1).padStart(2,'0')}</span>`+
+    `<div class="item-body"><a class="item-title" href="${u}" target="_blank" rel="noopener">${esc(L(it.t))}</a></div></li>`;
+}
+function projBlock(items){
+  const rows=items.map(p=>{const u=URLS[uidx++]||'#';
+    return `<tr><td><a class="pn" href="${u}" target="_blank" rel="noopener">${esc(p.pn)}</a></td>`+
+      `<td class="c">${esc(L(p.pc))}</td><td class="c">${esc(p.chain)}</td>`+
+      `<td class="num">${esc(p.num.replace('万','').replace('萬',''))}</td></tr>`;}).join('');
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr>`+
+    `<th>${L('名称')}</th><th>${L('类别')}</th><th>${L('链')}</th><th class="num">TVL(${L('万美元')})</th>`+
+    `</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function screenTable(){
+  const pct=v=>v==null?'<span class="dash">-</span>':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v}</span>`;
+  const amt=v=>v==null?'<span class="dash">-</span>':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v}</span>`;
+  const rows=SCREEN.map(r=>`<tr>`+
+    `<td><span class="pn">${esc(r.n)}</span>${r.new?` <span class="newtag">${L('新')}</span>`:''}</td>`+
+    `<td class="c">${esc(r.ch)}</td>`+
+    `<td class="num">${pct(r.c1)}</td><td class="num">${pct(r.c7)}</td>`+
+    `<td class="num">${amt(r.d7)}</td><td class="num">${r.tvl.toLocaleString()}</td></tr>`).join('');
+  return `<div class="proj-key">${esc(L('项目列表:TVL > 5m &（7天新增 | 24h TVL变化 > 10%）'))}</div>`+
+    `<div class="tbl-wrap"><table class="tbl"><thead><tr>`+
+    `<th>${L('名称')}</th><th>${L('链')}</th><th class="num">${L('24h增长率')}(%)</th>`+
+    `<th class="num">${L('7天增长率')}(%)</th><th class="num">${L('7天增长量')}(M)</th><th class="num">${L('当前TVL')}(M)</th>`+
+    `</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function renderItems(items){
+  if(!items.length)return `<div class="empty">${esc(L('本期无条目'))}</div>`;
+  return `<ul class="feed">${items.map(liItem).join('')}</ul>`;
+}
+function countOf(sec){return sec.items?sec.items.length:sec.groups.reduce((n,g)=>n+(g.items?g.items.length:0),0);}
+
+function render(){
+  uidx=0;
+  document.getElementById('title').textContent=L(META.title);
+  document.getElementById('subMeta').textContent=L(META.pub);
+
+  document.getElementById('report').innerHTML=REPORT.map((sec,si)=>{
+    const n=countOf(sec);
+    let body;
+    if(sec.groups){
+      body=sec.groups.map(g=>{
+        const inner=g.type==='projects'?projBlock(g.items):g.type==='screen'?screenTable():renderItems(g.items);
+        return `<div class="subhead">${esc(L(g.sub))}</div>${inner}`;
+      }).join('');
+    }else body=renderItems(sec.items);
+    return `<section class="cat" id="cat${si}"><div class="cat-head"><span class="cat-emoji">${sec.icon}</span>`+
+      `<h2>${esc(L(sec.name))}</h2><span class="cat-count">${n} ${L('条')}</span></div>${body}</section>`;
+  }).join('');
+
+  // 左側目錄
+  const toc=document.getElementById('toc');
+  toc.innerHTML=`<div class="toc-label">${L('目录')}</div>`+REPORT.map((sec,si)=>
+    `<a data-t="cat${si}"><span>${sec.icon}</span><span class="tn">${esc(L(sec.name))}</span>`+
+    `<span class="tnum">${countOf(sec)}</span></a>`).join('');
+  const links={};
+  toc.querySelectorAll('a').forEach(a=>{links[a.dataset.t]=a;
+    a.onclick=()=>document.getElementById(a.dataset.t)?.scrollIntoView({behavior:'smooth',block:'start'});});
+  if(window._obs)window._obs.disconnect();
+  window._obs=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){
+    Object.values(links).forEach(x=>x.classList.remove('active'));
+    links[e.target.id]&&links[e.target.id].classList.add('active');
+  }}),{rootMargin:'-15% 0px -75% 0px'});
+  REPORT.forEach((s,si)=>{const el=document.getElementById('cat'+si); if(el)window._obs.observe(el);});
+
+  document.querySelectorAll('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
+}
+
+// 繁簡切換
+document.getElementById('langSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.l==='tw'&&!canTW)return;
+  lang=b.dataset.l; try{localStorage.setItem('aicrypto-lang',lang)}catch(e){}
+  render();
+});
+// 深淺色切換
+const root=document.documentElement;
+let th; try{th=localStorage.getItem('aicrypto-theme')}catch(e){}
+if(th)root.setAttribute('data-theme',th);
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const cur=root.getAttribute('data-theme');
+  const sys=matchMedia('(prefers-color-scheme:dark)').matches;
+  const next=(cur?cur==='dark':sys)?'light':'dark';
+  root.setAttribute('data-theme',next);
+  try{localStorage.setItem('aicrypto-theme',next)}catch(e){}
+});
+render();
+</script>

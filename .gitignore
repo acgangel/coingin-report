@@ -4,6 +4,10 @@
 # 截圖暫存
 errimg/
 
+# Python
+__pycache__/
+*.pyc
+
 # 作業系統 / 編輯器
 Thumbs.db
 .DS_Store
