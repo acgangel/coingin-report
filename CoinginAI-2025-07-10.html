@@ -124,7 +124,7 @@
       </div>
     </div>
     <h1 class="title" id="title"></h1>
-    <div class="subline"><span class="date">2025 / 07 / 10</span><span id="subMeta"></span></div>
+    <div class="subline"><span class="date" id="subMeta"></span></div>
   </header>
 
   <main id="report"></main>
@@ -328,7 +328,7 @@ function countOf(sec){return sec.items?sec.items.length:sec.groups.reduce((n,g)=
 function render(){
   uidx=0;
   document.getElementById('title').textContent=L('CoinginAI晨报');
-  document.getElementById('subMeta').textContent=L('原期发布 09:26（台湾）· 共 83 条 · 每条可点原文');
+  document.getElementById('subMeta').textContent=L('发布时间：2025/07/10 09:26（UTC+8）');
   document.getElementById('foot').textContent=L('依 CoinSummer 2025/7/10 原期重建的阅读版 · 排版与分类仿原报 · 繁简／深浅色可切换');
 
   document.getElementById('report').innerHTML=REPORT.map(sec=>{
