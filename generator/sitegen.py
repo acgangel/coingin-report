@@ -7,6 +7,16 @@
 
 OPENCC = '<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>'
 
+# PWA:manifest、主題色、圖示、Service Worker 註冊(報告頁與站台頁共用)
+PWA_HEAD = (
+    '<link rel="manifest" href="manifest.webmanifest">\n'
+    '<meta name="theme-color" content="#1f5f8b">\n'
+    '<link rel="icon" href="icons/favicon-64.png">\n'
+    '<link rel="apple-touch-icon" href="icons/icon-192.png">\n'
+    '<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){'
+    'navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>'
+)
+
 # 頂部導覽(全寬,品牌靠左、連結與控制項靠右)。只含標記 + active 判斷,不綁定主題/語言。
 NAV = """
 <style>
@@ -101,5 +111,6 @@ def shell(title, main_html, extra_css=''):
     """組一個完整站台頁(非報告頁):色票 + 導覽(含控制項)+ 站台腳本 + 內容。"""
     return (f'<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+            f'{PWA_HEAD}\n'
             f'<title>{title}</title>\n{FONTS}\n<style>{TOKENS}{extra_css}</style>\n'
             f'{NAV}\n{main_html}\n{SITE_JS}\n')
