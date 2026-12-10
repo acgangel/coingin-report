@@ -51,11 +51,75 @@ def parse(html):
     return out
 
 
+_OG = re.compile(r'property="og:title" content="([^"]+)"')
+_PUB = re.compile(r'property="article:published_time" content="([^"]+)"')
+_CANON = re.compile(r'rel="canonical" href="([^"]+)"')
+
+
+def _clean_title(t):
+    t = re.sub(r'\s*-\s*Odaily.*$', '', t.strip())
+    t = re.sub(r'(?<=[一-鿿])\s+(?=[0-9A-Za-z%（(])', '', t)
+    t = re.sub(r'(?<=[0-9A-Za-z%）)])\s+(?=[一-鿿])', '', t)
+    t = re.sub(r'\s*([：、，。！？；（）《》“”])\s*', r'\1', t)
+    return re.sub(r'\s{2,}', ' ', t).strip()
+
+
+def fetch_detail(fid, timeout=15):
+    url = f'https://www.odaily.news/zh-CN/newsflash/{fid}'
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            h = r.read().decode('utf-8', 'replace')
+    except Exception:
+        return None
+    og = _OG.search(h)
+    if not og:
+        return None
+    can = _CANON.search(h)
+    if can and 'newsflash' not in can.group(1):
+        return None  # 不是快訊(可能是文章)
+    ts = 0
+    pm = _PUB.search(h)
+    if pm:
+        try:
+            ts = int(datetime.datetime.fromisoformat(pm.group(1).replace('Z', '+00:00')).timestamp())
+        except Exception:
+            ts = 0
+    return {'id': str(fid), 'title': _clean_title(og.group(1)),
+            'url': f'https://www.odaily.news/newsflash/{fid}', 'ts': ts}
+
+
+def fetch_recent(n=60, hours=24, max_scan=150):
+    """從最新快訊 id 往回逐條抓詳情頁,取最近 n 則(或 hours 小時內)。"""
+    base = parse(fetch())
+    if not base:
+        return []
+    latest = int(base[0]['id'])
+    now = datetime.datetime.now().timestamp()
+    out = []
+    for fid in range(latest, latest - max_scan, -1):
+        d = fetch_detail(fid)
+        if not d:
+            continue
+        if d['ts'] and (now - d['ts']) > hours * 3600:
+            break
+        out.append(d)
+        if len(out) >= n:
+            break
+    return out
+
+
 if __name__ == '__main__':
     import json, sys
-    html = open(sys.argv[1], encoding='utf-8').read() if len(sys.argv) > 1 else fetch()
-    items = parse(html)
-    print(f'{len(items)} flashes')
-    for it in items:
-        t = datetime.datetime.fromtimestamp(it['ts'], datetime.timezone(datetime.timedelta(hours=8)))
-        print(f"  {t.strftime('%m-%d %H:%M')}  {it['id']}  {it['title'][:56]}")
+    if len(sys.argv) > 1 and sys.argv[1] == 'recent':
+        n = int(sys.argv[2]) if len(sys.argv) > 2 else 60
+        items = fetch_recent(n=n)
+        json.dump(items, open('recent_flashes.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print(f'{len(items)} flashes -> recent_flashes.json')
+        for it in items:
+            t = datetime.datetime.fromtimestamp(it['ts'], datetime.timezone(datetime.timedelta(hours=8)))
+            print(f"  {it['id']} {t.strftime('%m-%d %H:%M')}  {it['title'][:56]}")
+    else:
+        html = open(sys.argv[1], encoding='utf-8').read() if len(sys.argv) > 1 else fetch()
+        for it in parse(html):
+            print(f"  {it['id']}  {it['title'][:56]}")

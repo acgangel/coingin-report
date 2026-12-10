@@ -1,41 +1,114 @@
-"""產生今天(2026/12/10)的 CoinginAI 晨報:Odaily 即時快訊(人工歸類)+ DefiLlama。
+"""產生今天(2026/12/10)的 CoinginAI 晨報 data JSON。
 
-說明:原報的新聞分類由作者 AI 完成;在尚未接上自動分類前,今日版的 8 大類歸屬以
-下方 CLS(快訊 id → 類別)人工對應。標題與連結皆取自 Odaily 即時抓取。
+分類方式 = 原作者的「AI 歸類」:由 AI 讀每條 Odaily 快訊,分到固定 8 大類/子類。
+今日版把 AI 歸類結果(flash id + 標題)快照在下方 NEWS,資料自足、可穩定重現;
+DeFi 新項目/項目列表取 DefiLlama 即時資料。
+(未來每日自動化時,這段 AI 歸類改由 Claude API 於排程中完成。)
 """
-import json, os, sys, datetime
+import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-import odaily, defillama, parse_issue  # noqa: E402
+import defillama, parse_issue  # noqa: E402
 
 DATE = '2026-12-10'
+PUB = '2026/12/10 19:57（UTC+8）'
 
-# 今日快訊人工歸類(id 來自 Odaily 即時抓取)
-CLS = {
-    'macro':       [545216, 545215, 545208, 545205, 545217],
-    'whale_inst':  [545224, 545222, 545214],
-    'whale_chain': [545212],
-    'whale_cex':   [545225, 545223],
-    'ind_exch':    [545211, 545204],
-    'ind_reg':     [545207],
-    'tools':       [545206],
-    'views':       [545219],
+
+def U(i):
+    return f'https://www.odaily.news/newsflash/{i}'
+
+
+# 今日快訊 AI 歸類快照:bucket -> [(flash_id, 標題)]
+NEWS = {
+    'macro': [
+        (545267, '欧洲央行加码AI风险审查，银行信贷敞口成重点'),
+        (545265, '芯片元器件，迎来新一轮涨价'),
+        (545257, '鹰派沃什难稳美债涨势，市场屏息静待CPI大考'),
+        (545256, '比特币周四最低跌至47,485美元，若周日收于46,400美元下方将创连续10周下跌纪录'),
+        (545252, '彭博：比特币反弹势头受挫，美联储鹰派信号打压风险偏好'),
+        (545229, '“漫长的熊市”继续：Coinbase比特币溢价指数连续78天录得负值'),
+        (545217, '马斯克：新型云服务商的债务危机已经到来'),
+        (545216, 'BTC跌破48000 USDT，24H跌幅0.65%'),
+        (545215, 'SOL跌破60 USDT，24H跌幅0.61%'),
+        (545208, 'IOTX 24小时涨超115%，Upbit报价较币安溢价约2.28%'),
+    ],
+    'whale_inst': [
+        (545250, 'Forward Industries借款1.414亿美元，以288.68万枚SOL作抵押'),
+        (545224, '某早期矿工转移568.2枚BTC，或用于认购Fidelity比特币现货ETF FBTC份额'),
+        (545222, '亏损383万美元，超级短线战士平掉1500枚BTC多单'),
+        (545214, 'Remixpoint斥资620万美元增持127.503枚比特币，持仓增至1641枚'),
+        (545203, 'Circle董事长兼CEO出售约6.2万股CRCL股票，套现约287万美元'),
+        (545202, 'The Smarter Web Company增持8.72枚比特币，总持有量升至2108.72枚'),
+        (545194, 'Remixpoint决议追加购买最多5亿日元比特币，资金来自富余现金'),
+    ],
+    'whale_chain': [
+        (545234, '某地址不到一个月交易89笔，胜率55.06%且累计亏损超43万美元'),
+        (545232, '某账户购入42.4万美元CS2 PGL Major新加坡淘汰赛NIP战胜G2预测仓位'),
+        (545212, '1854万美元，币安黑客过去24小时再卖出12626枚ETH'),
+    ],
+    'whale_cex': [
+        (545225, 'Forward Industries关联地址向币安转移1574.8万枚ENA，价值158万美元'),
+        (545223, 'Upbit冷钱包迁移涉及的12个新地址合计收到约18.69万枚BTC'),
+        (545204, 'Upbit回应大额BTC转移：系冷钱包内部迁移，旨在应对密码学技术环境变化'),
+        (545201, 'Upbit冷钱包转出2.4万枚BTC，价值约11.85亿美元'),
+    ],
+    'ind_nft': [
+        (545242, '今日热门Meme：Solana上TWO市值突破191万美元'),
+    ],
+    'ind_exch': [
+        (545258, '交易白名单上线，Aster将MFA扩展至所有用户'),
+        (545248, '币安回应员工出行禁带工作电脑报道：消息不准确，员工仍可按规定携带笔记本电脑'),
+        (545247, 'Bitget PoolX推出ETH专享池，解锁50,000 USDT空投'),
+        (545239, '兑换耗时中位数缩短约20%，1inch切换至Pathfinder v3路由引擎'),
+        (545236, '欧易上线MDB、SNPS、INTU及EQT的TradFi永续合约'),
+        (545211, 'Gate事件市场总交易量突破10亿USDT，累计交易量位居全球第二'),
+        (545200, 'Gate与富兰克林邓普顿达成战略合作，拓展代币化基金应用场景'),
+        (545197, '币安加强内部安全管控，禁止员工携带工作电脑出差并限制软件下载'),
+        (545196, 'BKG即将上线SONY、SAMSUNG永续合约'),
+        (545195, '币安已停止CYBER主网充提业务'),
+    ],
+    'ind_reg': [
+        (545259, '美SEC股票代币化豁免机制遇冷：苹果、英伟达、谷歌等66家明确抵制'),
+        (545251, 'Kraken遭起诉指控其向白俄罗斯执法部门披露用户身份及财务资料'),
+        (545244, 'Polymarket美国业务起诉犹他州，称预测市场交易受言论自由保护'),
+        (545240, '欧盟就数字欧元规则达成临时协议，支付费用将分阶段设限'),
+        (545207, '数字欧元推出后18个月内商家须接受实体销售点支付，欧盟就相关规则达成协议'),
+    ],
+    'ind_sec': [
+        (545262, '币安已完成首轮安全升级并启动受影响热钱包资产迁移'),
+        (545255, '雀巢确认遭黑客入侵，员工、消费者及商业伙伴部分数据被盗'),
+        (545193, '部分用户身份文件泄露，Intersect会员门户遭攻击'),
+    ],
+    'ai': [
+        (545237, 'DeepSeek拟以2500亿美元估值赴上海科创板上市，计划明年2月初提交上市申请'),
+        (545264, '分析师：黄仁勋留任英伟达CEO概率降至70%，预计3至4周内见分晓'),
+    ],
+    'tools': [
+        (545206, 'Ave.ai现已支持波场网络，上线波场手续费优化功能'),
+    ],
+    'views': [
+        (545238, 'Vitalik：比特币抗量子升级非家长式路径只需两项改动'),
+        (545219, '易理华：加息周期下应坚持现金策略，建议将一半资金和精力配置于AI领域'),
+        (545246, '华尔街延长美股交易时段，分析师称仍难匹配加密市场结算与流动性优势'),
+    ],
 }
 
 
-def news(flashes, ids):
-    out = []
-    for i in ids:
-        f = flashes.get(str(i))
-        if f:
-            out.append({'t': f['title'], 's': 'odaily', 'url': f['url']})
-    return out
+def items(key):
+    return [{'t': t, 's': 'odaily', 'url': U(i)} for i, t in NEWS.get(key, [])]
+
+
+def group(sub, key):
+    return {'sub': sub, 'type': 'news', 'items': items(key)}
+
+
+def nonempty(groups):
+    return [g for g in groups if g['items']]
 
 
 def main():
-    flashes = {f['id']: f for f in odaily.parse(odaily.fetch())}
     protocols = defillama.fetch_protocols()
     newp = defillama.new_projects(protocols)
     screen = defillama.screener(protocols)
@@ -47,19 +120,21 @@ def main():
             {'sub': '过去1天新项目', 'type': 'projects', 'items': newp},
             {'sub': '项目列表', 'type': 'screen', 'items': []},
         ]},
-        {'icon': icon['Macro'], 'name': 'Macro', 'items': news(flashes, CLS['macro'])},
-        {'icon': icon['巨鲸动向'], 'name': '巨鲸动向', 'groups': [
-            {'sub': '机构、大额投资、鲸鱼行为', 'type': 'news', 'items': news(flashes, CLS['whale_inst'])},
-            {'sub': 'DeFi、NFT、On-chain活动', 'type': 'news', 'items': news(flashes, CLS['whale_chain'])},
-            {'sub': '交易所相关资金流动', 'type': 'news', 'items': news(flashes, CLS['whale_cex'])},
-        ]},
-        {'icon': icon['行业'], 'name': '行业', 'groups': [
-            {'sub': '交易所/钱包', 'type': 'news', 'items': news(flashes, CLS['ind_exch'])},
-            {'sub': '监管', 'type': 'news', 'items': news(flashes, CLS['ind_reg'])},
-        ]},
-        {'icon': icon['AI相关'], 'name': 'AI相关', 'items': []},
-        {'icon': icon['工具'], 'name': '工具', 'items': news(flashes, CLS['tools'])},
-        {'icon': icon['观点'], 'name': '观点', 'items': news(flashes, CLS['views'])},
+        {'icon': icon['Macro'], 'name': 'Macro', 'items': items('macro')},
+        {'icon': icon['巨鲸动向'], 'name': '巨鲸动向', 'groups': nonempty([
+            group('机构、大额投资、鲸鱼行为', 'whale_inst'),
+            group('DeFi、NFT、On-chain活动', 'whale_chain'),
+            group('交易所相关资金流动', 'whale_cex'),
+        ])},
+        {'icon': icon['行业'], 'name': '行业', 'groups': nonempty([
+            group('NFT & GameFi & SocialFi & DID & DAO & 内容创作', 'ind_nft'),
+            group('交易所/钱包', 'ind_exch'),
+            group('监管', 'ind_reg'),
+            group('安全', 'ind_sec'),
+        ])},
+        {'icon': icon['AI相关'], 'name': 'AI相关', 'items': items('ai')},
+        {'icon': icon['工具'], 'name': '工具', 'items': items('tools')},
+        {'icon': icon['观点'], 'name': '观点', 'items': items('views')},
     ]
 
     urls = []
@@ -71,11 +146,7 @@ def main():
             for it in g['items']:
                 urls.append(it.get('url', '#'))
 
-    ts = max((f['ts'] for f in flashes.values()), default=0)
-    pub = (datetime.datetime.fromtimestamp(ts, datetime.timezone(datetime.timedelta(hours=8)))
-           .strftime('%Y/%m/%d %H:%M（UTC+8）') if ts else '2026/12/10')
-
-    data = {'date': DATE, 'pub': pub, 'title': 'CoinginAI晨报',
+    data = {'date': DATE, 'pub': PUB, 'title': 'CoinginAI晨报',
             'sections': sections, 'urls': urls, 'screen': screen}
     os.makedirs(os.path.join(ROOT, 'data'), exist_ok=True)
     with open(os.path.join(ROOT, 'data', f'{DATE}.json'), 'w', encoding='utf-8') as f:
