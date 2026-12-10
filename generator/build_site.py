@@ -45,7 +45,7 @@ def write_viewer():
 def build_archive():
     """歷史頁:前端讀 data/index.json 動態列出,不隨天數重建。"""
     css = """
-      .wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
+      .wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) calc(110px + env(safe-area-inset-bottom,0px))}
       .wrap h1{font-family:var(--serif);font-size:30px;margin:30px 0 4px}
       .mon{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--accent);
         text-transform:uppercase;margin:26px 0 2px}
@@ -92,7 +92,7 @@ def build_archive():
 
 def build_about():
     css = """
-      .wrap{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
+      .wrap{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) calc(110px + env(safe-area-inset-bottom,0px))}
       .wrap h1{font-family:var(--serif);font-size:32px;margin:34px 0 6px}
       .wrap h2{font-family:var(--serif);font-size:19px;margin:28px 0 8px}
       .wrap p{color:var(--muted);margin:0 0 12px}
