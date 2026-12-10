@@ -1,27 +1,40 @@
-"""產生今天(2026/12/10)的 CoinginAI 晨報 data JSON。
+"""產生今天(2026/12/10)的 CoinginAI 晨報 data JSON(新分類框架)。
 
-分類方式 = 原作者的「AI 歸類」:由 AI 讀每條 Odaily 快訊,分到固定 8 大類/子類。
-今日版把 AI 歸類結果(flash id + 標題)快照在下方 NEWS,資料自足、可穩定重現;
+分類 = 原作者的「AI 歸類 + 洞察」:由 AI 讀每條 Odaily 快訊歸入 9 大類/子類,
+並額外生成「可关注机会」「风险预警」兩區的判斷。今日版把結果快照在下方;
 DeFi 新項目/項目列表取 DefiLlama 即時資料。
-(未來每日自動化時,這段 AI 歸類改由 Claude API 於排程中完成。)
+(未來自動化時,這段 AI 歸類+洞察改由 Claude API 於排程中完成 → classify.py。)
 """
 import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-import defillama, parse_issue  # noqa: E402
+import defillama  # noqa: E402
 
 DATE = '2026-12-10'
 PUB = '2026/12/10 19:57（UTC+8）'
+
+ICON = {'可关注机会': '🎯', '总趋势': '🌏', '风险预警': '⚠️', 'DeFi': '🪙',
+        '巨鲸动向': '🐳', '行业': '📊', 'AI相关': '🤖', '工具': '🛠️', '观点': '💡'}
 
 
 def U(i):
     return f'https://www.odaily.news/newsflash/{i}'
 
 
-# 今日快訊 AI 歸類快照:bucket -> [(flash_id, 標題)]
+# AI 歸類/洞察快照:bucket -> [(flash_id, 標題)]
 NEWS = {
+    # 可关注机会 / 风险预警:AI 讀當天新聞寫出的判斷(連結指向支撐新聞)
+    'watch': [
+        (545208, '资金局部轮动：IOTX 24小时涨超115%，可留意超跌板块的反弹机会'),
+        (545200, '传统资管加速入场：Gate携手富兰克林邓普顿拓展代币化基金，RWA赛道值得关注'),
+    ],
+    'risk': [
+        (545256, '比特币跌破48000美元，若本周日收于46400美元下方将创连续10周下跌纪录，注意中期趋势走弱'),
+        (545252, '美联储释放鹰派信号、CPI大考在即，风险偏好受压，短线保持谨慎'),
+        (545262, '平台安全与数据事件频发（币安热钱包迁移、雀巢被黑、Intersect泄露），留意资产与隐私风险'),
+    ],
     'macro': [
         (545267, '欧洲央行加码AI风险审查，银行信贷敞口成重点'),
         (545265, '芯片元器件，迎来新一轮涨价'),
@@ -54,8 +67,19 @@ NEWS = {
         (545204, 'Upbit回应大额BTC转移：系冷钱包内部迁移，旨在应对密码学技术环境变化'),
         (545201, 'Upbit冷钱包转出2.4万枚BTC，价值约11.85亿美元'),
     ],
-    'ind_nft': [
-        (545242, '今日热门Meme：Solana上TWO市值突破191万美元'),
+    # 行业子类
+    'ind_reg': [
+        (545259, '美SEC股票代币化豁免机制遇冷：苹果、英伟达、谷歌等66家明确抵制'),
+        (545251, 'Kraken遭起诉指控其向白俄罗斯执法部门披露用户身份及财务资料'),
+        (545244, 'Polymarket美国业务起诉犹他州，称预测市场交易受言论自由保护'),
+    ],
+    'ind_inst': [
+        (545200, 'Gate与富兰克林邓普顿达成战略合作，拓展代币化基金应用场景'),
+        (545246, '华尔街延长美股交易时段，分析师称仍难匹配加密市场结算与流动性优势'),
+    ],
+    'ind_stable': [
+        (545240, '欧盟就数字欧元规则达成临时协议，支付费用将分阶段设限'),
+        (545207, '数字欧元推出后18个月内商家须接受实体销售点支付，欧盟就相关规则达成协议'),
     ],
     'ind_exch': [
         (545258, '交易白名单上线，Aster将MFA扩展至所有用户'),
@@ -64,23 +88,21 @@ NEWS = {
         (545239, '兑换耗时中位数缩短约20%，1inch切换至Pathfinder v3路由引擎'),
         (545236, '欧易上线MDB、SNPS、INTU及EQT的TradFi永续合约'),
         (545211, 'Gate事件市场总交易量突破10亿USDT，累计交易量位居全球第二'),
-        (545200, 'Gate与富兰克林邓普顿达成战略合作，拓展代币化基金应用场景'),
         (545197, '币安加强内部安全管控，禁止员工携带工作电脑出差并限制软件下载'),
         (545196, 'BKG即将上线SONY、SAMSUNG永续合约'),
         (545195, '币安已停止CYBER主网充提业务'),
-    ],
-    'ind_reg': [
-        (545259, '美SEC股票代币化豁免机制遇冷：苹果、英伟达、谷歌等66家明确抵制'),
-        (545251, 'Kraken遭起诉指控其向白俄罗斯执法部门披露用户身份及财务资料'),
-        (545244, 'Polymarket美国业务起诉犹他州，称预测市场交易受言论自由保护'),
-        (545240, '欧盟就数字欧元规则达成临时协议，支付费用将分阶段设限'),
-        (545207, '数字欧元推出后18个月内商家须接受实体销售点支付，欧盟就相关规则达成协议'),
     ],
     'ind_sec': [
         (545262, '币安已完成首轮安全升级并启动受影响热钱包资产迁移'),
         (545255, '雀巢确认遭黑客入侵，员工、消费者及商业伙伴部分数据被盗'),
         (545193, '部分用户身份文件泄露，Intersect会员门户遭攻击'),
     ],
+    'ind_fin': [],      # 投融资:今日无
+    'ind_nft': [
+        (545242, '今日热门Meme：Solana上TWO市值突破191万美元'),
+    ],
+    'ind_chain': [],    # 公链/L2:今日无
+    'ind_other': [],    # 其他:今日无
     'ai': [
         (545237, 'DeepSeek拟以2500亿美元估值赴上海科创板上市，计划明年2月初提交上市申请'),
         (545264, '分析师：黄仁勋留任英伟达CEO概率降至70%，预计3至4周内见分晓'),
@@ -91,7 +113,6 @@ NEWS = {
     'views': [
         (545238, 'Vitalik：比特币抗量子升级非家长式路径只需两项改动'),
         (545219, '易理华：加息周期下应坚持现金策略，建议将一半资金和精力配置于AI领域'),
-        (545246, '华尔街延长美股交易时段，分析师称仍难匹配加密市场结算与流动性优势'),
     ],
 }
 
@@ -112,29 +133,34 @@ def main():
     protocols = defillama.fetch_protocols()
     newp = defillama.new_projects(protocols)
     screen = defillama.screener(protocols)
-    icon = dict(parse_issue.CATS)
 
     sections = [
-        {'icon': icon['可关注机会'], 'name': '可关注机会', 'items': []},
-        {'icon': icon['DeFi'], 'name': 'DeFi', 'groups': [
+        {'icon': ICON['可关注机会'], 'name': '可关注机会', 'items': items('watch')},
+        {'icon': ICON['总趋势'], 'name': '总趋势', 'items': items('macro')},
+        {'icon': ICON['风险预警'], 'name': '风险预警', 'items': items('risk')},
+        {'icon': ICON['DeFi'], 'name': 'DeFi', 'groups': [
             {'sub': '过去1天新项目', 'type': 'projects', 'items': newp},
             {'sub': '项目列表', 'type': 'screen', 'items': []},
         ]},
-        {'icon': icon['Macro'], 'name': 'Macro', 'items': items('macro')},
-        {'icon': icon['巨鲸动向'], 'name': '巨鲸动向', 'groups': nonempty([
+        {'icon': ICON['巨鲸动向'], 'name': '巨鲸动向', 'groups': nonempty([
             group('机构、大额投资、鲸鱼行为', 'whale_inst'),
             group('DeFi、NFT、On-chain活动', 'whale_chain'),
             group('交易所相关资金流动', 'whale_cex'),
         ])},
-        {'icon': icon['行业'], 'name': '行业', 'groups': nonempty([
-            group('NFT & GameFi & SocialFi & DID & DAO & 内容创作', 'ind_nft'),
+        {'icon': ICON['行业'], 'name': '行业', 'groups': nonempty([
+            group('监管/政策', 'ind_reg'),
+            group('传统机构', 'ind_inst'),
+            group('稳定币/支付/RWA', 'ind_stable'),
             group('交易所/钱包', 'ind_exch'),
-            group('监管', 'ind_reg'),
             group('安全', 'ind_sec'),
+            group('投融资', 'ind_fin'),
+            group('NFT & GameFi & SocialFi & DID & DAO & 内容创作', 'ind_nft'),
+            group('公链/L2', 'ind_chain'),
+            group('其他', 'ind_other'),
         ])},
-        {'icon': icon['AI相关'], 'name': 'AI相关', 'items': items('ai')},
-        {'icon': icon['工具'], 'name': '工具', 'items': items('tools')},
-        {'icon': icon['观点'], 'name': '观点', 'items': items('views')},
+        {'icon': ICON['AI相关'], 'name': 'AI相关', 'items': items('ai')},
+        {'icon': ICON['工具'], 'name': '工具', 'items': items('tools')},
+        {'icon': ICON['观点'], 'name': '观点', 'items': items('views')},
     ]
 
     urls = []
