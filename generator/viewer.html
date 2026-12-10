@@ -177,14 +177,16 @@ function tone(t){ // 語意色:偵測用簡體原文
 let REPORT=[];
 
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+// 只允许 http(s) 连结,并转义引号,防止第三方资料注入 javascript: 或属性逃逸
+const safeUrl=u=>{u=String(u||'');return /^https?:\/\//i.test(u)?u.replace(/["'<>]/g,encodeURIComponent):'#';};
 function liItem(it,i){
   const u=URLS[uidx++]||'#';
   return `<li><span class="bullet">${String(i+1).padStart(2,'0')}</span>`+
-    `<div class="item-body"><a class="item-title" href="${u}" target="_blank" rel="noopener">${esc(L(it.t))}</a></div></li>`;
+    `<div class="item-body"><a class="item-title" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(L(it.t))}</a></div></li>`;
 }
 function projBlock(items){
   const rows=items.map(p=>{const u=URLS[uidx++]||'#';
-    return `<tr><td><a class="pn" href="${u}" target="_blank" rel="noopener">${esc(p.pn)}</a></td>`+
+    return `<tr><td><a class="pn" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(p.pn)}</a></td>`+
       `<td class="c">${esc(L(p.pc))}</td><td class="c">${esc(p.chain)}</td>`+
       `<td class="num">${esc(p.num.replace('万','').replace('萬',''))}</td></tr>`;}).join('');
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr>`+
