@@ -22,11 +22,11 @@ if __name__ == '__main__':
     for url in ISSUES:
         try:
             r = build.build(url, protocols=protocols)
-            print(f"  ok  {r['file']}  ({r['count']} 条)")
+            print(f"  ok  {r['date']}  ({r['count']} 条)")
         except Exception as e:
             print(f"  FAIL {url}: {e}")
-    recs = build_site._load()
-    build_site.build_archive(recs)
+    build_site.build_index_json()
+    build_site.write_viewer()
+    build_site.build_archive()
     build_site.build_about()
-    build_site.build_index(recs)
-    print(f'done. {len(recs)} issues on site.')
+    print('done.')

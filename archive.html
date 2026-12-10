@@ -27,12 +27,7 @@
   a{color:var(--accent)}
 
       .wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
-      .arch-top{display:flex;align-items:baseline;gap:14px;margin:30px 0 6px}
-      .arch-top h1{font-family:var(--serif);font-size:30px;margin:0}
-      .seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:999px;overflow:hidden}
-      .seg button{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--surface);
-        border:none;padding:4px 11px;cursor:pointer}
-      .seg button.on{background:var(--accent);color:#fff}
+      .wrap h1{font-family:var(--serif);font-size:30px;margin:30px 0 4px}
       .mon{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--accent);
         text-transform:uppercase;margin:26px 0 2px}
       a.issue{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
@@ -40,6 +35,7 @@
       a.issue:hover .it-title{color:var(--accent)}
       .it-title{font-family:var(--serif);font-weight:700;font-size:20px;line-height:1.3}
       .it-meta{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--faint);white-space:nowrap}
+      .empty{color:var(--faint);padding:24px 0}
     </style>
 
 <style>
@@ -78,11 +74,39 @@
 </header>
 <script>(function(){var f=(location.pathname.split('/').pop()||'index.html');
   var m={'':'home','index.html':'home','archive.html':'archive','about.html':'about'};
-  var cur=m[f]||(f.indexOf('report-')===0?'archive':'');
+  var cur=m[f]||(f.indexOf('report')===0?'archive':'');
   document.querySelectorAll('.sitenav a.nl').forEach(function(a){if(a.dataset.p===cur)a.classList.add('active');});
 })();</script>
 
-<div class="wrap"><div class="arch-top"><h1 class="cv">历史晨报</h1></div><div class="mon cv">2026年12月</div><a class="issue" href="report-2026-12-10.html"><span class="it-title cv">「CoinginAI晨报」2026/12/10</span><span class="it-meta cv">DEC 10, 2026 · COINGINAI · 23 条</span></a></div>
+<div class="wrap"><h1 class="cv">历史晨报</h1><div id="archlist" class="empty">載入中…</div></div>
+<script>
+(function(){
+  var MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  fetch('data/index.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(list){
+    if(!list.length){document.getElementById('archlist').textContent='尚無晨報';return;}
+    var byMon={},order=[];
+    list.forEach(function(it){
+      var y=it.date.slice(0,4),m=parseInt(it.date.slice(5,7),10),label=y+'年'+m+'月';
+      if(!byMon[label]){byMon[label]=[];order.push(label);}
+      byMon[label].push(it);
+    });
+    var html='';
+    order.forEach(function(label){
+      html+='<div class="mon cv">'+label+'</div>';
+      byMon[label].forEach(function(it){
+        var p=it.date.split('-'),y=p[0],m=parseInt(p[1],10),d=parseInt(p[2],10);
+        var title='「CoinginAI晨报」'+y+'/'+m+'/'+d;
+        var meta=MON[parseInt(p[1],10)-1]+' '+p[2]+', '+y+' · COINGINAI · '+it.count+' 条';
+        html+='<a class="issue" href="report.html?d='+it.date+'">'+
+              '<span class="it-title cv">'+title+'</span>'+
+              '<span class="it-meta cv">'+meta+'</span></a>';
+      });
+    });
+    var el=document.getElementById('archlist');el.className='';el.innerHTML=html;
+    if(window.__applyLang)window.__applyLang();
+  }).catch(function(e){document.getElementById('archlist').textContent='載入失敗:'+e;});
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
 <script>(function(){
   var r=document.documentElement;
@@ -100,6 +124,7 @@
   var seg=document.getElementById('langSeg');
   if(seg)seg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
     lang=b.dataset.l;try{localStorage.setItem('aicrypto-lang',lang)}catch(e){}apply();});
+  window.__applyLang=apply;  /* 動態插入內容後可再呼叫以套用繁簡 */
   apply();
 })();</script>
 

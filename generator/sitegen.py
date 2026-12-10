@@ -55,7 +55,7 @@ NAV = """
 </header>
 <script>(function(){var f=(location.pathname.split('/').pop()||'index.html');
   var m={'':'home','index.html':'home','archive.html':'archive','about.html':'about'};
-  var cur=m[f]||(f.indexOf('report-')===0?'archive':'');
+  var cur=m[f]||(f.indexOf('report')===0?'archive':'');
   document.querySelectorAll('.sitenav a.nl').forEach(function(a){if(a.dataset.p===cur)a.classList.add('active');});
 })();</script>
 """
@@ -78,6 +78,7 @@ SITE_JS = OPENCC + """
   var seg=document.getElementById('langSeg');
   if(seg)seg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
     lang=b.dataset.l;try{localStorage.setItem('aicrypto-lang',lang)}catch(e){}apply();});
+  window.__applyLang=apply;  /* 動態插入內容後可再呼叫以套用繁簡 */
   apply();
 })();</script>
 """

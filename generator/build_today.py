@@ -7,9 +7,8 @@ import json, os, sys, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TEMPLATE = os.path.join(HERE, 'template.html')
 sys.path.insert(0, HERE)
-import odaily, defillama, parse_issue, sitegen as site  # noqa: E402
+import odaily, defillama, parse_issue  # noqa: E402
 
 DATE = '2026-12-10'
 
@@ -63,7 +62,7 @@ def main():
         {'icon': icon['观点'], 'name': '观点', 'items': news(flashes, CLS['views'])},
     ]
 
-    urls, headline = [], ''
+    urls = []
     for s in sections:
         groups = s.get('groups') or [{'type': 'news', 'items': s.get('items', [])}]
         for g in groups:
@@ -71,30 +70,19 @@ def main():
                 continue
             for it in g['items']:
                 urls.append(it.get('url', '#'))
-                if not headline:
-                    headline = it.get('t') or it.get('pn') or ''
 
     ts = max((f['ts'] for f in flashes.values()), default=0)
     pub = (datetime.datetime.fromtimestamp(ts, datetime.timezone(datetime.timedelta(hours=8)))
            .strftime('%Y/%m/%d %H:%M（UTC+8）') if ts else '2026/12/10')
-    meta = {'title': 'CoinginAI晨报', 'pub': '发布时间：' + pub}
 
-    tpl = open(TEMPLATE, encoding='utf-8').read()
-    out = (tpl.replace('__REPORT__', json.dumps(sections, ensure_ascii=False))
-              .replace('__URLS__', json.dumps(urls, ensure_ascii=False))
-              .replace('__SCREEN__', json.dumps(screen, ensure_ascii=False))
-              .replace('__META__', json.dumps(meta, ensure_ascii=False))
-              .replace('__NAV__', site.NAV))
-    open(os.path.join(ROOT, f'report-{DATE}.html'), 'w', encoding='utf-8').write(out)
-
+    data = {'date': DATE, 'pub': pub, 'title': 'CoinginAI晨报',
+            'sections': sections, 'urls': urls, 'screen': screen}
     os.makedirs(os.path.join(ROOT, 'data'), exist_ok=True)
+    with open(os.path.join(ROOT, 'data', f'{DATE}.json'), 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
     total = sum(len(s['items']) if 'items' in s else sum(len(g['items']) for g in s['groups'])
                 for s in sections)
-    json.dump({'date': DATE, 'pub': pub, 'headline': headline, 'count': total,
-               'file': f'report-{DATE}.html'},
-              open(os.path.join(ROOT, 'data', f'{DATE}.json'), 'w', encoding='utf-8'),
-              ensure_ascii=False, indent=1)
-    print(f'built report-{DATE}.html  ({total} items, {len(newp)} new projects, {len(screen)} screener rows)')
+    print(f'wrote data/{DATE}.json  ({total} items, {len(newp)} new projects, {len(screen)} screener rows)')
 
 
 if __name__ == '__main__':
