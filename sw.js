@@ -1,5 +1,5 @@
 /* CoinginAI 晨報 Service Worker — HTML 網路優先(每天抓最新),其餘資源快取優先。 */
-const CACHE = 'coinginai-v1';
+const CACHE = 'coinginai-v2';
 const CORE = [
   './index.html', './archive.html', './about.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
