@@ -1,9 +1,9 @@
 name: daily-report
 
-# 每天台湾时间 09:30(UTC 01:30)自动产出当日晨报;也可手动触发
+# 每天台湾时间 08:30(UTC 00:30)自动产出当日晨报;也可手动触发
 on:
   schedule:
-    - cron: "30 1 * * *"
+    - cron: "30 0 * * *"
   workflow_dispatch: {}
 
 permissions:
