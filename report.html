@@ -43,7 +43,8 @@
     font-size:15px;-webkit-font-smoothing:antialiased}
   .wrap{max-width:860px;margin:0 auto;
     padding-left:max(16px,env(safe-area-inset-left,0px));
-    padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+    padding-right:max(16px,env(safe-area-inset-right,0px));
+    padding-block:0 calc(96px + env(safe-area-inset-bottom,0px))}
 
   /* 左側目錄導覽(寬螢幕顯示,置於置中內容的左側空白) */
   .toc{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:calc(100vh - env(safe-area-inset-top,0px));
