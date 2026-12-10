@@ -31,7 +31,7 @@ def main(n=60):
         raise SystemExit('no flashes fetched')
     by_id = {str(f['id']): f for f in flashes}
     result = classify.classify(flashes)
-    cls = {str(k): v for k, v in result.get('classify', {}).items()}
+    cls = {str(c.get('id')): c for c in result.get('classify', [])}
 
     protocols = defillama.fetch_protocols()
     newp = defillama.new_projects(protocols)
