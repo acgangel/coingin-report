@@ -54,6 +54,8 @@
   .navctl .tbtn{font-family:var(--mono);font-size:13px;color:var(--muted);background:var(--surface);
     border:1px solid var(--border-strong);border-radius:999px;padding:4px 11px;cursor:pointer}
   .navctl .tbtn:hover{color:var(--fg)}
+  .navctl .tbtn.pwa{color:#fff;background:var(--accent);border-color:var(--accent);font-weight:600}
+  .navctl .tbtn.pwa:hover{opacity:.9;color:#fff}
 </style>
 <header class="sitenav">
   <a class="brand" href="index.html">CoinginAI 晨報</a>
@@ -65,12 +67,20 @@
   <div class="navctl">
     <span class="seg" id="langSeg"><button data-l="tw">繁</button><button data-l="cn">简</button></span>
     <button class="tbtn" id="themeBtn">◐</button>
+    <button class="tbtn pwa" id="pwaBtn" hidden title="安裝為 App">⤓ 安裝</button>
   </div>
 </header>
 <script>(function(){var f=(location.pathname.split('/').pop()||'index.html');
   var m={'':'home','index.html':'home','archive.html':'archive','about.html':'about'};
   var cur=m[f]||(f.indexOf('report')===0?'archive':'');
   document.querySelectorAll('.sitenav a.nl').forEach(function(a){if(a.dataset.p===cur)a.classList.add('active');});
+  // PWA 安裝按钮:仅在浏览器判定可安装(beforeinstallprompt)时显示
+  var btn=document.getElementById('pwaBtn'); if(btn){var dp=null;
+    window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;btn.hidden=false;});
+    btn.addEventListener('click',function(){if(!dp)return;dp.prompt();
+      (dp.userChoice||Promise.resolve()).then(function(){}).catch(function(){}).then(function(){dp=null;btn.hidden=true;});});
+    window.addEventListener('appinstalled',function(){dp=null;btn.hidden=true;});
+  }
 })();</script>
 
 
