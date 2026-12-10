@@ -1,10 +1,12 @@
 {
+  "id": "/coingin-report/",
   "name": "CoinginAI 晨報",
   "short_name": "晨報",
   "description": "每日加密市場快訊精選 — 快速掌握 Web3 板塊概況與市場變化。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
   "background_color": "#f4f2ec",
   "theme_color": "#1f5f8b",
