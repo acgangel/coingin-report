@@ -49,11 +49,11 @@ def build_archive():
       .wrap h1{font-family:var(--serif);font-size:30px;margin:30px 0 4px}
       .mon{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--accent);
         text-transform:uppercase;margin:26px 0 2px}
-      a.issue{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:nowrap;
+      a.issue{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
         text-decoration:none;color:inherit;padding:16px 0;border-bottom:1px solid var(--border)}
       a.issue:hover .it-title{color:var(--accent)}
-      .it-title{font-family:var(--serif);font-weight:700;font-size:19px;line-height:1.3;min-width:0}
-      .it-meta{font-family:var(--mono);font-size:11px;letter-spacing:.03em;color:var(--faint);white-space:nowrap;flex:none}
+      .it-title{font-family:var(--serif);font-weight:700;font-size:20px;line-height:1.3}
+      .it-meta{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--faint);white-space:nowrap}
       .empty{color:var(--faint);padding:24px 0}
     """
     main = '<div class="wrap"><h1 class="cv">历史晨报</h1><div id="archlist" class="empty">載入中…</div></div>'
