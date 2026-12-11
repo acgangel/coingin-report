@@ -1,9 +1,10 @@
 name: daily-report
 
-# 每天台湾时间 08:30(UTC 00:30)自动产出当日晨报;也可手动触发
+# 每天台湾时间约 08:37(UTC 00:37)自动产出当日晨报;也可手动触发
+# 注:GitHub 排程为 best-effort,避开 :00/:30 等热门分钟以降低被延迟/跳过的机率
 on:
   schedule:
-    - cron: "30 0 * * *"
+    - cron: "37 0 * * *"
   workflow_dispatch: {}
 
 permissions:
