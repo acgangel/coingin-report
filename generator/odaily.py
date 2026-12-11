@@ -9,6 +9,8 @@ _ITEM = re.compile(r'data-id="(\d+)"[^>]*data-bi-card="FLASH:\1".*?</a>', re.S)
 _TS = re.compile(r'data-publish-timestamp="(\d+)"')
 _TAG = re.compile(r'<[^>]+>')
 _BODY_MARK = re.compile(r'(Odaily\s*星球日报讯|律动\s*BlockBeats|^据\s)')
+# Odaily 自家彙整稿(非单则新闻),过滤掉:星球早讯/晚讯/午讯/日报…
+_DIGEST = re.compile(r'^\s*星球(早|晚|午|日)[讯訊报報]')
 
 
 def fetch(timeout=50):
@@ -36,7 +38,7 @@ def parse(html):
         # 標題 = 到內文標記之前
         m = _BODY_MARK.search(text)
         title = (text[:m.start()] if m else text[:80]).strip(' ，,。')
-        if not title or len(title) < 4:
+        if not title or len(title) < 4 or _DIGEST.match(title):
             continue
         items.append({'id': fid, 'title': title,
                       'url': f'https://www.odaily.news/newsflash/{fid}', 'ts': ts})
@@ -85,7 +87,10 @@ def fetch_detail(fid, timeout=15):
             ts = int(datetime.datetime.fromisoformat(pm.group(1).replace('Z', '+00:00')).timestamp())
         except Exception:
             ts = 0
-    return {'id': str(fid), 'title': _clean_title(og.group(1)),
+    _t = _clean_title(og.group(1))
+    if _DIGEST.match(_t):
+        return None  # 星球早讯/晚讯 等彙整稿,略过
+    return {'id': str(fid), 'title': _t,
             'url': f'https://www.odaily.news/newsflash/{fid}', 'ts': ts}
 
 
