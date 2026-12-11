@@ -94,7 +94,7 @@ def classify(flashes, model=None):
     import sys
     import anthropic  # 延迟匯入
     client = anthropic.Anthropic()  # 讀 ANTHROPIC_API_KEY
-    model = model or os.environ.get('COINGIN_MODEL', 'claude-sonnet-5-5')
+    model = model or os.environ.get('COINGIN_MODEL', 'claude-haiku-5-5')
     # 串流 + 较大 max_tokens,避免 thinking 占用预算导致工具输入被截断
     with client.messages.stream(
         model=model,
