@@ -98,6 +98,13 @@
     background:var(--surface-2);border-radius:999px;padding:3px 9px}
   .subhead{font-family:var(--sans);font-size:15px;
     color:var(--accent);margin:20px 0 7px;font-weight:700}
+  /* 总趋势:宏观要闻 7 ‧ 24H涨跌速览 3 並排;窄屏改上下堆疊(宏观在上) */
+  .trend-cols{display:flex;gap:30px;align-items:flex-start}
+  .trend-cols .col-news{flex:7 1 0;min-width:0}
+  .trend-cols .col-tkr{flex:3 1 0;min-width:0}
+  .trend-cols .subhead{margin-top:2px}
+  @media (max-width:760px){.trend-cols{flex-direction:column;gap:0}
+    .trend-cols .col-tkr{width:100%}}
 
   ul.feed{list-style:none;margin:0;padding:0}
   ul.feed li{display:flex;gap:12px;align-items:baseline;padding:9px 2px;border-bottom:1px solid var(--border)}
@@ -289,10 +296,15 @@ function render(){
     const n=countOf(sec);
     let body;
     if(sec.groups){
-      body=sec.groups.map(g=>{
+      const blk=g=>{
         const inner=g.type==='ticker'?tickerTable(g.items):g.type==='projects'?projBlock(g.items):g.type==='screen'?screenTable():renderItems(g.items);
         return `<div class="subhead">${esc(L(g.sub))}</div>${inner}`;
-      }).join('');
+      };
+      if(sec.groups.some(g=>g.type==='ticker')){
+        // 两栏:news 左(7)、ticker 右(3);順序即資料順序(news 先),維持 url 對齊
+        body=`<div class="trend-cols">`+sec.groups.map(g=>
+          `<div class="${g.type==='ticker'?'col-tkr':'col-news'}">${blk(g)}</div>`).join('')+`</div>`;
+      }else body=sec.groups.map(blk).join('');
     }else body=renderItems(sec.items);
     return `<section class="cat" id="cat${si}"><div class="cat-head"><span class="cat-emoji">${sec.icon}</span>`+
       `<h2>${esc(L(sec.name))}</h2><span class="cat-count">${n} ${L('条')}</span></div>${body}</section>`;
