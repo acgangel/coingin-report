@@ -105,8 +105,6 @@ def build_about():
   <h2 class="cv">固定分类</h2>
   <p class="cv">每期以固定 9 大分类呈现：可关注机会、总趋势、风险预警、DeFi、巨鲸动向、行业、AI 相关、工具、观点。其中「可关注机会」与「风险预警」是读完当天新闻后的判断（由 AI 生成）；其余为快讯分类，每条「一行标题 + 原文链接」，点击即可前往出处。</p>
   <p class="cv">「行业」再细分：监管/政策、传统机构、稳定币/支付/RWA、交易所/钱包、安全、投融资、NFT & GameFi & SocialFi & DID & DAO & 内容创作、公链/L2、其他。</p>
-  <h2 class="cv">资料来源</h2>
-  <p class="cv">快讯与观点彙整自中文加密媒体（Odaily 为主，ChainFeeds、BlockBeats 补充）；项目列表取自 DefiLlama，依「TVL 大于 500 万美元，且近 7 天新增或 24h TVL 变化大于 10%」筛选。</p>
   <p class="disc cv">本站内容仅供资讯参考，不构成任何投资建议。资料可能有误差或延迟，请以原始来源为准。CoinginAI 晨报沿用 CoinSummer《AI胡搞Crypto早报》的分类框架自制，与原作者无关。</p>
 </div>"""
     page = site.shell('關於 · CoinginAI晨報', main, extra_css=css)
