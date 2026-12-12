@@ -134,6 +134,10 @@
   .tbl td.num,.tbl th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
   .tbl .pn{font-family:var(--sans);font-weight:600;font-size:13.5px}
   .tbl .up{color:var(--pos)} .tbl .dn{color:var(--neg)} .tbl .dash{color:var(--faint)}
+  .tbl.tkr{width:auto;min-width:0}
+  .tbl.tkr td.sym{padding-right:34px}
+  .tbl.tkr .num{text-align:left}
+  .tbl.tkr .tf{color:var(--faint);font-size:10px;margin-left:3px}
   .newtag{font-family:var(--mono);font-size:9.5px;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:0 4px;margin-left:5px}
 
   footer{margin:46px 0 20px;padding-top:18px;border-top:1px solid var(--border);
@@ -188,11 +192,11 @@ function tickerTable(items){
   if(!items.length)return `<div class="empty">${esc(L('本期无条目'))}</div>`;
   const rows=items.map(p=>{const u=URLS[uidx++]||'#';
     const up=!!p.up, arrow=up?'▲':'▼', cls=up?'up':'dn';
-    return `<tr><td><a class="pn" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(p.sym)}</a></td>`+
-      `<td class="c">${esc(p.tf)}</td>`+
-      `<td class="num ${cls}">${arrow} ${esc(String(p.pct))}%</td></tr>`;}).join('');
-  return `<div class="tbl-wrap"><table class="tbl"><thead><tr>`+
-    `<th>${L('标的')}</th><th>${L('时段')}</th><th class="num">${L('涨跌幅')}</th>`+
+    const tf=(p.tf&&p.tf!=='24H')?` <span class="tf">${esc(p.tf)}</span>`:'';
+    return `<tr><td class="sym"><a class="pn" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(p.sym)}</a></td>`+
+      `<td class="num ${cls}">${arrow} ${esc(String(p.pct))}%${tf}</td></tr>`;}).join('');
+  return `<div class="tbl-wrap"><table class="tbl tkr"><thead><tr>`+
+    `<th>${L('标的')}</th><th class="num">${L('涨跌幅')}</th>`+
     `</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function projBlock(items){
@@ -210,7 +214,7 @@ function screenTable(){
   const pct=v=>v==null?'<span class="dash">-</span>':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v}</span>`;
   const amt=v=>v==null?'<span class="dash">-</span>':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v}</span>`;
   const rows=SCREEN.map(r=>`<tr>`+
-    `<td><span class="pn">${esc(r.n)}</span>${r.new?` <span class="newtag">${L('新')}</span>`:''}</td>`+
+    `<td>${r.url&&r.url!=='#'?`<a class="pn" href="${safeUrl(r.url)}" target="_blank" rel="noopener">${esc(r.n)}</a>`:`<span class="pn">${esc(r.n)}</span>`}${r.new?` <span class="newtag">${L('新')}</span>`:''}</td>`+
     `<td class="c">${esc(r.ch)}</td>`+
     `<td class="num">${pct(r.c1)}</td><td class="num">${pct(r.c7)}</td>`+
     `<td class="num">${amt(r.d7)}</td><td class="num">${r.tvl.toLocaleString()}</td></tr>`).join('');

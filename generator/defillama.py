@@ -24,9 +24,11 @@ def new_projects(protocols=None, hours=24, limit=10):
         if not la or (now - la) > hours * 3600:
             continue
         tvl = p.get('tvl') or 0
+        slug = p.get('slug')
+        url = f'https://defillama.com/protocol/{slug}' if slug else (p.get('url') or '#')
         rows.append({'pn': p.get('name', '?'), 'pc': p.get('category', '?'),
                      'chain': p.get('chain') or (p.get('chains') or ['—'])[0],
-                     'num': f'{round(tvl / 10000)}万', 'url': p.get('url') or '#', '_la': la})
+                     'num': f'{round(tvl / 10000)}万', 'url': url, '_la': la})
     rows.sort(key=lambda r: r['_la'], reverse=True)
     for r in rows:
         r.pop('_la', None)
@@ -47,6 +49,7 @@ def screener(protocols=None, limit=12):
             continue
         c7 = p.get('change_7d')
         d7 = (tvl - tvl / (1 + c7 / 100)) / 1e6 if (c7 is not None and (1 + c7 / 100) > 0) else 0.0
+        slug = p.get('slug')
         rows.append({
             'n': p.get('name', '?'),
             'ch': p.get('chain') or (p.get('chains') or ['—'])[0],
@@ -55,6 +58,7 @@ def screener(protocols=None, limit=12):
             'd7': round(d7),
             'tvl': round(tvl / 1e6),
             'new': new7,
+            'url': f'https://defillama.com/protocol/{slug}' if slug else '#',
         })
     rows.sort(key=lambda r: (r['c1'] if r['c1'] is not None else -999), reverse=True)
     return rows[:limit]

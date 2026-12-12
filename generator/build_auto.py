@@ -140,8 +140,8 @@ def main(n=60):
         (trend_tickers.append({**it, **pt}) if pt else trend_macro.append(it))
     if trend_tickers:
         trend_section = {'icon': ICON['总趋势'], 'name': '总趋势', 'groups': [
-            {'sub': '涨跌速览', 'type': 'ticker', 'items': trend_tickers},
             {'sub': '宏观要闻', 'type': 'news', 'items': trend_macro},
+            {'sub': '24H涨跌速览', 'type': 'ticker', 'items': trend_tickers},
         ]}
     else:
         trend_section = {'icon': ICON['总趋势'], 'name': '总趋势', 'items': trend_macro}
