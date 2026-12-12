@@ -184,11 +184,24 @@ function liItem(it,i){
   return `<li><span class="bullet">${String(i+1).padStart(2,'0')}</span>`+
     `<div class="item-body"><a class="item-title" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(L(it.t))}</a></div></li>`;
 }
+function tickerTable(items){
+  if(!items.length)return `<div class="empty">${esc(L('本期无条目'))}</div>`;
+  const rows=items.map(p=>{const u=URLS[uidx++]||'#';
+    const up=!!p.up, arrow=up?'▲':'▼', cls=up?'up':'dn';
+    return `<tr><td><a class="pn" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(p.sym)}</a></td>`+
+      `<td class="c">${esc(p.tf)}</td>`+
+      `<td class="num ${cls}">${arrow} ${esc(String(p.pct))}%</td></tr>`;}).join('');
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr>`+
+    `<th>${L('标的')}</th><th>${L('时段')}</th><th class="num">${L('涨跌幅')}</th>`+
+    `</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function projBlock(items){
   const rows=items.map(p=>{const u=URLS[uidx++]||'#';
+    const nraw=String(p.num).replace('万','').replace('萬','');
+    const ndisp=(nraw==='0'||nraw==='-0')?L('<1万'):nraw;
     return `<tr><td><a class="pn" href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(p.pn)}</a></td>`+
       `<td class="c">${esc(L(p.pc))}</td><td class="c">${esc(p.chain)}</td>`+
-      `<td class="num">${esc(p.num.replace('万','').replace('萬',''))}</td></tr>`;}).join('');
+      `<td class="num">${esc(ndisp)}</td></tr>`;}).join('');
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr>`+
     `<th>${L('名称')}</th><th>${L('类别')}</th><th>${L('链')}</th><th class="num">TVL(${L('万美元')})</th>`+
     `</tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -223,7 +236,7 @@ function render(){
     let body;
     if(sec.groups){
       body=sec.groups.map(g=>{
-        const inner=g.type==='projects'?projBlock(g.items):g.type==='screen'?screenTable():renderItems(g.items);
+        const inner=g.type==='ticker'?tickerTable(g.items):g.type==='projects'?projBlock(g.items):g.type==='screen'?screenTable():renderItems(g.items);
         return `<div class="subhead">${esc(L(g.sub))}</div>${inner}`;
       }).join('');
     }else body=renderItems(sec.items);

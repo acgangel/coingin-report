@@ -23,6 +23,18 @@ WHALE_SUBS = ['机构、大额投资、鲸鱼行为', 'DeFi、NFT、On-chain活�
 FLAT_CATS = ('总趋势', 'AI相关', '工具', '观点')
 SUB_OF = {s: cat for cat, subs in classify.TAXONOMY.items() for s in subs}  # 子类 -> 父类
 
+# 总趋势里「<代号> 24小时 上涨/下跌 X%」这类纯行情报价 → 抽出做成表格
+# 严格锚定:代号紧接时段、时段紧接上涨/下跌、百分比到行尾,不吃「BTC突破47000…24H跌幅…」这种叙述句
+_TICKER = re.compile(r'^([A-Za-z0-9]{1,12})\s*(\d{1,3}小时|\d{1,2}[Hh]|24H)\s*(上涨|下跌)\s*([\d.]+)\s*%\s*$')
+
+
+def parse_ticker(title):
+    m = _TICKER.match((title or '').strip())
+    if not m:
+        return None
+    sym, tf, direction, pct = m.groups()
+    return {'sym': sym, 'tf': tf.replace('小时', 'H').upper(), 'up': direction == '上涨', 'pct': pct}
+
 
 def _closest(sub, known):
     """把模型给的 sub 对到最接近的已知子类(完全相等 > 互为子串),否则给保底值。"""
@@ -121,9 +133,22 @@ def main(n=60):
     def nonempty(gs):
         return [g for g in gs if g['items']]
 
+    # 总趋势:把纯行情报价(<代号> 24小时 涨/跌 X%)抽成表格,其余宏观要闻留文字
+    trend_tickers, trend_macro = [], []
+    for it in flat.get('总趋势', []):
+        pt = parse_ticker(it['t'])
+        (trend_tickers.append({**it, **pt}) if pt else trend_macro.append(it))
+    if trend_tickers:
+        trend_section = {'icon': ICON['总趋势'], 'name': '总趋势', 'groups': [
+            {'sub': '涨跌速览', 'type': 'ticker', 'items': trend_tickers},
+            {'sub': '宏观要闻', 'type': 'news', 'items': trend_macro},
+        ]}
+    else:
+        trend_section = {'icon': ICON['总趋势'], 'name': '总趋势', 'items': trend_macro}
+
     sections = [
         {'icon': ICON['可关注机会'], 'name': '可关注机会', 'items': insight('watch')},
-        {'icon': ICON['总趋势'], 'name': '总趋势', 'items': flat.get('总趋势', [])},
+        trend_section,
         {'icon': ICON['风险预警'], 'name': '风险预警', 'items': insight('risk')},
         {'icon': ICON['DeFi'], 'name': 'DeFi', 'groups': [
             {'sub': '过去1天新项目', 'type': 'projects', 'items': newp},
