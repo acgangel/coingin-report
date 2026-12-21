@@ -28,6 +28,18 @@
 
       .wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) calc(110px + env(safe-area-inset-bottom,0px))}
       .wrap h1{font-family:var(--serif);font-size:30px;margin:30px 0 4px}
+      /* 左側年/月選單(寬螢幕顯示) */
+      .toc{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:calc(100vh - env(safe-area-inset-top,0px));
+        width:calc((100vw - 760px)/2);min-width:150px;max-width:240px;display:none;flex-direction:column;
+        gap:3px;z-index:8;box-sizing:border-box;overflow-y:auto;padding:92px 12px 24px max(16px,env(safe-area-inset-left,0px))}
+      @media (min-width:1180px){.toc{display:flex}}
+      .toc-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:0 10px 7px}
+      .toc a{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted);text-decoration:none;
+        padding:6px 10px;border-radius:8px;border-left:2px solid transparent;cursor:pointer;line-height:1.3}
+      .toc a:hover{color:var(--fg);background:var(--surface)}
+      .toc a.active{color:var(--accent);border-left-color:var(--accent);background:var(--surface);font-weight:600}
+      .toc a .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .toc a .tnum{font-family:var(--mono);font-size:10px;color:var(--faint)}
       .mon{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--accent);
         text-transform:uppercase;margin:26px 0 2px}
       a.issue{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
@@ -96,14 +108,16 @@
   }
 })();</script>
 
-<div class="wrap"><h1 class="cv">历史晨报</h1><div id="archlist" class="empty">載入中…</div></div>
+<nav class="toc" id="toc"></nav><div class="wrap"><h1 class="cv">历史晨报</h1><div id="archlist" class="empty">載入中…</div></div>
 <script>
 (function(){
-  var PER=20;  // 每頁期數
-  var el=document.getElementById('archlist');
+  var PER=20;  // 每頁期數(單一月份內分頁)
+  var el=document.getElementById('archlist'),toc=document.getElementById('toc');
   fetch('data/index.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(list){
     if(!list.length){el.className='';el.textContent='尚無晨報';return;}
-    var pages=Math.ceil(list.length/PER);
+    var byMon={},order=[];
+    list.forEach(function(it){var y=it.date.slice(0,4),m=parseInt(it.date.slice(5,7),10),label=y+'年'+m+'月';
+      if(!byMon[label]){byMon[label]=[];order.push(label);}byMon[label].push(it);});
     function fmt(it){
       var p=it.date.split('-'),y=p[0],m=parseInt(p[1],10),d=parseInt(p[2],10);
       var title='「CoinginAI晨报」'+y+'/'+m+'/'+d;
@@ -112,32 +126,34 @@
       return '<a class="issue" href="report.html?d='+it.date+'">'+
              '<span class="it-title cv">'+title+'</span><span class="it-meta cv">'+meta+'</span></a>';
     }
-    function pager(cur){
+    function pager(cur,pages){
       if(pages<=1)return '';
-      var h='<div class="pager">';
-      h+='<button data-p="'+(cur-1)+'"'+(cur===1?' disabled':'')+'>‹ 上一頁</button>';
+      var h='<div class="pager"><button data-p="'+(cur-1)+'"'+(cur===1?' disabled':'')+'>‹ 上一頁</button>';
       var nums=[];for(var i=1;i<=pages;i++){if(i===1||i===pages||Math.abs(i-cur)<=2)nums.push(i);}
       var last=0;
       nums.forEach(function(i){if(last&&i-last>1)h+='<span class="pgap">…</span>';
         h+='<button class="pnum'+(i===cur?' on':'')+'" data-p="'+i+'">'+i+'</button>';last=i;});
-      h+='<button data-p="'+(cur+1)+'"'+(cur===pages?' disabled':'')+'>下一頁 ›</button>';
-      return h+'</div>';
+      return h+'<button data-p="'+(cur+1)+'"'+(cur===pages?' disabled':'')+'>下一頁 ›</button></div>';
     }
-    function render(cur){
-      var slice=list.slice((cur-1)*PER,cur*PER);
-      var byMon={},order=[];
-      slice.forEach(function(it){var y=it.date.slice(0,4),m=parseInt(it.date.slice(5,7),10),label=y+'年'+m+'月';
-        if(!byMon[label]){byMon[label]=[];order.push(label);}byMon[label].push(it);});
-      var html='';
-      order.forEach(function(label){html+='<div class="mon cv">'+label+'</div>';
-        byMon[label].forEach(function(it){html+=fmt(it);});});
-      html+=pager(cur);
+    var curMon=order[0],curPage=1;
+    function renderList(){
+      var items=byMon[curMon]||[],pages=Math.ceil(items.length/PER);
+      if(curPage>pages)curPage=1;
+      var slice=items.slice((curPage-1)*PER,curPage*PER);
+      var html='<div class="mon cv">'+curMon+'</div>';
+      slice.forEach(function(it){html+=fmt(it);});
+      html+=pager(curPage,pages);
       el.className='';el.innerHTML=html;
       el.querySelectorAll('.pager button[data-p]').forEach(function(b){if(b.disabled)return;
-        b.onclick=function(){var p=parseInt(b.dataset.p,10);if(p>=1&&p<=pages){render(p);window.scrollTo({top:0});}};});
+        b.onclick=function(){curPage=parseInt(b.dataset.p,10);renderList();window.scrollTo({top:0});};});
       if(window.__applyLang)window.__applyLang();
     }
-    render(1);
+    toc.innerHTML='<div class="toc-label cv">年 / 月</div>'+order.map(function(lb){
+      return '<a data-m="'+lb+'"><span class="tn cv">'+lb+'</span><span class="tnum">'+byMon[lb].length+'</span></a>';}).join('');
+    function setActive(){toc.querySelectorAll('a').forEach(function(a){a.classList.toggle('active',a.dataset.m===curMon);});}
+    toc.querySelectorAll('a').forEach(function(a){a.onclick=function(){
+      curMon=a.dataset.m;curPage=1;setActive();renderList();window.scrollTo({top:0});};});
+    setActive();renderList();
   }).catch(function(e){el.textContent='載入失敗:'+e;});
 })();
 </script>
