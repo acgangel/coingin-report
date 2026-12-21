@@ -170,7 +170,9 @@
     ham.addEventListener('click',function(){var o=!tocEl.classList.contains('open');
       tocEl.classList.toggle('open',o);bd.classList.toggle('open',o);});
     bd.addEventListener('click',close);
-    tocEl.addEventListener('click',function(e){if(e.target.closest('a'))close();});
+    tocEl.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;
+      if(a.classList.contains('grp'))return;  // 大分類展開器:不關閉抽屜,讓使用者看到子分類
+      close();});
   });
   // PWA 安裝按钮:仅在浏览器判定可安装(beforeinstallprompt)时显示
   var btn=document.getElementById('pwaBtn'); if(btn){var dp=null;
