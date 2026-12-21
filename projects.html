@@ -43,6 +43,13 @@
       .toc a.active{color:var(--accent);border-left-color:var(--accent);background:var(--surface);font-weight:600}
       .toc a .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .toc a .tnum{font-family:var(--mono);font-size:10px;color:var(--faint)}
+      .toc a.bkitem .car{font-family:var(--mono);font-size:12px;color:var(--faint);transition:transform .15s;margin-left:1px}
+      .toc a.bkitem.active .car{transform:rotate(90deg);color:var(--accent)}
+      .subtoc{display:none;flex-direction:column;gap:1px;margin:1px 0 4px}
+      .subtoc.open{display:flex}
+      .toc a.subitem{font-size:12.5px;color:var(--faint);padding:4px 10px 4px 28px;gap:6px}
+      .toc a.subitem:hover{color:var(--fg)}
+      .toc a.subitem.active{color:var(--accent);font-weight:600;border-left-color:var(--accent)}
       .asof{font-family:var(--mono);font-size:12px;color:var(--faint);margin:24px 0 2px}
       .intro{font-size:13px;color:var(--muted);margin:0 0 4px;max-width:62ch}
       .seg2{display:flex;gap:7px;margin:16px 0 2px}
@@ -201,11 +208,11 @@
       d+tagsHtml(r)+'</div>';
   }
   var BICON={'基础设施':'🏗️','DeFi':'🪙','CeFi':'🏦','游戏':'🎮','社交娱乐':'💬','其它':'✨'};
-  function panelHtml(v,k){
+  function panelHtml(v,k,sid){
     var meta=(v.total!=null)
       ? '<span class="cv">赛道 TVL</span> <b>'+fv(v.total)+'</b> · '+v.n+' <span class="cv">项目</span>'
       : '<span class="cv">市值榜</span> · CoinGecko';
-    var h='<div class="panel"><div class="phead"><span class="snm cv">'+esc(v.zh||k)+'</span>'+
+    var h='<div class="panel" id="'+sid+'"><div class="phead"><span class="snm cv">'+esc(v.zh||k)+'</span>'+
       '<span class="sen">'+esc(v.en||k)+'</span><span class="smeta">'+meta+'</span></div>'+
       '<div class="colhead"><span></span><span class="cv">项目 · 介绍 · 标签 · 生态</span>'+
       '<span class="r h24">24H</span><span class="r cv">'+esc(v.metric||'TVL')+'</span></div>';
@@ -219,9 +226,12 @@
     (D.order||Object.keys(D.hot)).forEach(function(k){var v=D.hot[k];if(!v||!v.rows||!v.rows.length)return;
       var b=v.bucket||'其它';if(!byB[b]){byB[b]=[];bOrder.push(b);}byB[b].push({v:v,k:k});});
     var bkList=[],hh='';
-    bOrder.forEach(function(b,bi){var id='bk'+bi,cnt=0,inner='<div class="bucket cv">'+esc(b)+'</div>';
-      byB[b].forEach(function(o){cnt+=o.v.rows.length;inner+=panelHtml(o.v,o.k);});
-      bkList.push({id:id,name:b,icon:BICON[b]||'•',count:cnt});
+    bOrder.forEach(function(b,bi){var id='bk'+bi,cnt=0,secs=[],inner='<div class="bucket cv">'+esc(b)+'</div>';
+      byB[b].forEach(function(o){cnt+=o.v.rows.length;
+        var sid='sec_'+String(o.v.en||o.k).replace(/[^A-Za-z0-9]/g,'');
+        secs.push({zh:o.v.zh||o.k,id:sid,count:o.v.rows.length});
+        inner+=panelHtml(o.v,o.k,sid);});
+      bkList.push({id:id,name:b,icon:BICON[b]||'•',count:cnt,secs:secs});
       hh+='<section class="bkSec" id="'+id+'">'+inner+'</section>';});
     var hEl=document.getElementById('hot');hEl.className='';hEl.innerHTML=hh;
     // 最新收录(同為一個可篩選 section,id=newest)
@@ -233,19 +243,28 @@
       '<div class="when cv">'+ago(r.listedAt)+'</div><div class="val">'+fv(r.val)+'</div></div>';});
     nh+='</div>';
     document.getElementById('newest').innerHTML=nh;
-    // 左側目錄 = 篩選器:點一個大類就只顯示它,並回到頂部
+    // 左側目錄 = 可展開樹狀:大類(篩選+展開)→ 次級賽道(跳到該賽道)
     var toc=document.getElementById('toc');
     toc.innerHTML='<div class="toc-label cv">目录</div>'+bkList.map(function(b){
-      return '<a data-t="'+b.id+'"><span>'+b.icon+'</span><span class="tn cv">'+esc(b.name)+'</span><span class="tnum">'+b.count+'</span></a>';
-    }).join('')+'<a data-t="newest"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
+      var subs='<div class="subtoc" data-for="'+b.id+'">'+b.secs.map(function(s){
+        return '<a class="subitem" data-m="'+b.id+'" data-sec="'+s.id+'"><span class="tn cv">'+esc(s.zh)+'</span><span class="tnum">'+s.count+'</span></a>';
+      }).join('')+'</div>';
+      return '<a class="bkitem" data-m="'+b.id+'"><span>'+b.icon+'</span><span class="tn cv">'+esc(b.name)+'</span><span class="tnum">'+b.count+'</span><span class="car">›</span></a>'+subs;
+    }).join('')+'<a class="bkitem" data-m="newest"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
     var secIds=bkList.map(function(b){return b.id;}).concat(['newest']);
-    function showSec(id){
+    function showSec(id,noScroll){
       secIds.forEach(function(s){var el=document.getElementById(s);if(el)el.hidden=(s!==id);});
-      toc.querySelectorAll('a').forEach(function(x){x.classList.toggle('active',x.dataset.t===id);});
-      window.scrollTo({top:0});
+      toc.querySelectorAll('a.bkitem').forEach(function(x){x.classList.toggle('active',x.dataset.m===id);});
+      toc.querySelectorAll('.subtoc').forEach(function(st){st.classList.toggle('open',st.dataset.for===id);});
+      toc.querySelectorAll('a.subitem').forEach(function(x){x.classList.remove('active');});
+      if(!noScroll)window.scrollTo({top:0});
     }
-    toc.querySelectorAll('a').forEach(function(a){a.onclick=function(){showSec(a.dataset.t);};});
-    showSec(bkList.length?bkList[0].id:'newest');   // 预设显示第一个大类
+    toc.querySelectorAll('a.bkitem').forEach(function(a){a.onclick=function(){showSec(a.dataset.m);};});
+    toc.querySelectorAll('a.subitem').forEach(function(a){a.onclick=function(e){e.stopPropagation();
+      showSec(a.dataset.m,true);
+      toc.querySelectorAll('a.subitem').forEach(function(x){x.classList.remove('active');});a.classList.add('active');
+      var el=document.getElementById(a.dataset.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};});
+    showSec(bkList.length?bkList[0].id:'newest');   // 预设显示第一个大类(并展开其次级)
     if(window.__applyLang)window.__applyLang();
   }).catch(function(e){document.getElementById('hot').textContent='載入失敗:'+e;});
 
