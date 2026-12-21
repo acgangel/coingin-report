@@ -186,6 +186,7 @@
   <a class="brand" href="index.html">CoinginAI 晨報</a>
   <nav class="nlinks">
     <a class="nl" data-p="home" href="index.html">今日晨報</a>
+    <a class="nl" data-p="projects" href="projects.html">項目版</a>
     <a class="nl" data-p="archive" href="archive.html">歷史晨報</a>
     <a class="nl" data-p="about" href="about.html">關於</a>
   </nav>
@@ -196,7 +197,7 @@
   </div>
 </header>
 <script>(function(){var f=(location.pathname.split('/').pop()||'index.html');
-  var m={'':'home','index.html':'home','archive.html':'archive','about.html':'about'};
+  var m={'':'home','index.html':'home','projects.html':'projects','archive.html':'archive','about.html':'about'};
   var cur=m[f]||(f.indexOf('report')===0?'archive':'');
   document.querySelectorAll('.sitenav a.nl').forEach(function(a){if(a.dataset.p===cur)a.classList.add('active');});
   // PWA 安裝按钮:仅在浏览器判定可安装(beforeinstallprompt)时显示
