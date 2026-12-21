@@ -232,7 +232,7 @@
     var hotEl=document.getElementById('hot'),newEl=document.getElementById('newest');hotEl.className='';
     // 最新收录(固定內容,選到才顯示)
     var nh='<div class="bucket cv">🆕 最新收录</div>'+
-      '<div class="panel"><div class="phead"><span class="snm cv">全赛道新上架</span>'+
+      '<div class="panel"><div class="phead"><span class="snm cv">新项目</span>'+
       '<span class="sen">ALL · listedAt</span><span class="smeta">'+(D.newest||[]).length+' <span class="cv">笔</span> · DeFi</span></div>'+
       '<div class="colhead"><span></span><span class="cv">项目 · 标签 · 生态 · 介绍</span><span class="r cv">上架</span><span class="r">TVL</span></div>';
     (D.newest||[]).forEach(function(r,i){nh+='<div class="rrow"><div class="rank">'+(i+1)+'</div>'+left(r)+
