@@ -51,7 +51,7 @@ def build_archive():
       .toc{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:calc(100vh - env(safe-area-inset-top,0px));
         width:calc((100vw - 760px)/2);min-width:150px;max-width:240px;display:none;flex-direction:column;
         gap:3px;z-index:8;box-sizing:border-box;overflow-y:auto;padding:92px 12px 24px max(16px,env(safe-area-inset-left,0px))}
-      @media (min-width:1180px){.toc{display:flex}}
+      @media (min-width:1200px){.toc{display:flex}}
       .toc-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:0 10px 7px}
       .toc a{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted);text-decoration:none;
         padding:6px 10px;border-radius:8px;border-left:2px solid transparent;cursor:pointer;line-height:1.3}
@@ -143,8 +143,10 @@ def build_about():
   <h1 class="cv">关于 CoinginAI 晨报</h1>
   <p class="cv">CoinginAI 晨报是一份每日加密市场快讯精选。目的不是解读，而是让你一眼掌握 Web3 各板块的概况与市场变化——谁（ETF／机构／巨鲸／大所）有新动作、又有哪些新项目与新热点，再针对自己有兴趣的部分深入研究。</p>
   <h2 class="cv">固定分类</h2>
-  <p class="cv">每期以固定 9 大分类呈现：可关注机会、总趋势、风险预警、DeFi、巨鲸动向、行业、AI 相关、工具、观点。其中「可关注机会」与「风险预警」是读完当天新闻后的判断（由 AI 生成）；其余为快讯分类，每条「一行标题 + 原文链接」，点击即可前往出处。</p>
+  <p class="cv">每期以固定 8 大分类呈现：可关注机会、总趋势、风险预警、巨鲸动向、行业、AI 相关、工具、观点。其中「可关注机会」与「风险预警」是读完当天新闻后的判断（由 AI 生成）；其余为快讯分类，每条「一行标题 + 原文链接」，点击即可前往出处。</p>
   <p class="cv">「行业」再细分：监管/政策、传统机构、稳定币/支付/RWA、交易所/钱包、安全、投融资、NFT & GameFi & SocialFi & DID & DAO & 内容创作、公链/L2、其他。</p>
+  <h2 class="cv">项目版</h2>
+  <p class="cv">「项目版」以 cn.root 风格「标签」赛道分组，呈现各赛道的热门与最新项目。分类/标签与中文简介来自 RootData；DeFi 赛道排行取自 DefiLlama（指标 TVL），非 DeFi 赛道（Layer1、AI、GameFi、迷因…）取自 CoinGecko（指标 市值）；「最新收录」依 DefiLlama 上架时间。点项目名可连往原站。</p>
   <p class="disc cv">本站内容仅供资讯参考，不构成任何投资建议。资料可能有误差或延迟，请以原始来源为准。CoinginAI 晨报沿用 CoinSummer《AI胡搞Crypto早报》的分类框架自制，与原作者无关。</p>
 </div>"""
     page = site.shell('關於 · CoinginAI晨報', main, extra_css=css)
@@ -171,7 +173,7 @@ def build_projects():
       .toc a.active{color:var(--accent);border-left-color:var(--accent);background:var(--surface);font-weight:600}
       .toc a .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .toc a .tnum{font-family:var(--mono);font-size:10px;color:var(--faint)}
-      .asof{font-family:var(--mono);font-size:12px;color:var(--faint);margin-bottom:6px}
+      .asof{font-family:var(--mono);font-size:12px;color:var(--faint);margin:24px 0 2px}
       .intro{font-size:13px;color:var(--muted);margin:0 0 4px;max-width:62ch}
       .seg2{display:flex;gap:7px;margin:16px 0 2px}
       .seg2 button{font-family:var(--sans);font-size:13.5px;font-weight:600;color:var(--muted);
@@ -226,11 +228,7 @@ def build_projects():
     """
     main = ('<nav class="toc" id="toc"></nav>'
             '<div class="wrap">'
-            '<h1 class="cv">项目版 · 各赛道热门与最新</h1>'
             '<div class="asof" id="asof"></div>'
-            '<p class="intro cv">以 cn.root 风格「标签」赛道分组:DeFi 赛道取自 DefiLlama(指标 TVL),'
-            '非 DeFi 赛道(Layer1/AI/GameFi/迷因…)取自 CoinGecko(指标 市值);最新收录依 DefiLlama 上架时间。'
-            '点名称可连原站。</p>'
             '<div id="hot" class="empty cv">載入中…</div><div id="newest"></div>'
             '</div>')
     script = r"""

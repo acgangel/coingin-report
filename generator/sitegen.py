@@ -42,8 +42,21 @@ NAV = """
   .navctl .tbtn:hover{color:var(--fg)}
   .navctl .tbtn.pwa{color:#fff;background:var(--accent);border-color:var(--accent);font-weight:600}
   .navctl .tbtn.pwa:hover{opacity:.9;color:#fff}
+  /* 手機:漢堡按鈕叫出左側目錄(抽屜) */
+  .navham{display:none;font-size:20px;line-height:1;color:var(--muted);background:none;border:none;cursor:pointer;padding:2px 10px 2px 0}
+  .navham:hover{color:var(--fg)}
+  @media (max-width:1199px){.navham.show{display:inline-flex;align-items:center}}
+  .toc-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:49}
+  .toc-backdrop.open{display:block}
+  @media (max-width:1199px){
+    .toc.open{display:flex!important;position:fixed;top:0;left:0;height:100vh;width:min(82vw,300px);
+      min-width:0;max-width:none;background:var(--bg);border-right:1px solid var(--border);z-index:50;
+      padding:calc(16px + env(safe-area-inset-top,0px)) 14px 24px max(16px,env(safe-area-inset-left,0px));
+      box-shadow:2px 0 18px rgba(0,0,0,.35);overflow-y:auto}
+  }
 </style>
 <header class="sitenav">
+  <button class="navham" id="navHam" aria-label="选单" title="选单">☰</button>
   <a class="brand" href="index.html">CoinginAI 晨報</a>
   <nav class="nlinks">
     <a class="nl" data-p="home" href="index.html">今日晨報</a>
@@ -61,6 +74,18 @@ NAV = """
   var m={'':'home','index.html':'home','projects.html':'projects','archive.html':'archive','about.html':'about'};
   var cur=m[f]||(f.indexOf('report')===0?'archive':'');
   document.querySelectorAll('.sitenav a.nl').forEach(function(a){if(a.dataset.p===cur)a.classList.add('active');});
+  // 手機漢堡:開/關左側目錄抽屜(頁面無 .toc 則移除按鈕)
+  document.addEventListener('DOMContentLoaded',function(){
+    var ham=document.getElementById('navHam'),tocEl=document.querySelector('nav.toc');
+    if(!ham)return; if(!tocEl){ham.remove();return;}
+    ham.classList.add('show');
+    var bd=document.createElement('div');bd.className='toc-backdrop';document.body.appendChild(bd);
+    function close(){tocEl.classList.remove('open');bd.classList.remove('open');}
+    ham.addEventListener('click',function(){var o=!tocEl.classList.contains('open');
+      tocEl.classList.toggle('open',o);bd.classList.toggle('open',o);});
+    bd.addEventListener('click',close);
+    tocEl.addEventListener('click',function(e){if(e.target.closest('a'))close();});
+  });
   // PWA 安裝按钮:仅在浏览器判定可安装(beforeinstallprompt)时显示
   var btn=document.getElementById('pwaBtn'); if(btn){var dp=null;
     window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;btn.hidden=false;});
