@@ -312,9 +312,12 @@ def build_projects():
       return '<a class="bkitem grp"><span>'+(BICON[b]||'•')+'</span><span class="tn cv">'+esc(b)+'</span><span class="tnum">'+cnt+'</span><span class="car">›</span></a>'+subs;
     }).join('')+'<a class="bkitem leaf" data-newest="1"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
     function clearActive(){toc.querySelectorAll('a').forEach(function(x){x.classList.remove('active');});}
-    // 大分類:只展開/收合其子分類(不改內容)
+    // 大分類:只展開/收合其子分類(不改內容);一次只展開一個(手風琴互斥)
     toc.querySelectorAll('a.bkitem.grp').forEach(function(a){a.onclick=function(){
-      var st=a.nextElementSibling;var o=st.classList.toggle('open');a.classList.toggle('open',o);};});
+      var st=a.nextElementSibling,willOpen=!st.classList.contains('open');
+      toc.querySelectorAll('.subtoc').forEach(function(s){s.classList.remove('open');});
+      toc.querySelectorAll('a.bkitem.grp').forEach(function(x){x.classList.remove('open');});
+      if(willOpen){st.classList.add('open');a.classList.add('open');}};});
     // 最新收录(葉):顯示內容
     toc.querySelectorAll('a.bkitem.leaf').forEach(function(a){a.onclick=function(){clearActive();a.classList.add('active');showNewest();};});
     // 子分類:顯示單一賽道
