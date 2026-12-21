@@ -117,8 +117,20 @@ def build_projects():
       :root{--pos:#18794e;--neg:#b3261e}
       @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pos:#5bc48b;--neg:#e98078}}
       :root[data-theme="dark"]{--pos:#5bc48b;--neg:#e98078}
-      .wrap{max-width:900px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area-inset-bottom,0px))}
+      .wrap{max-width:860px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area-inset-bottom,0px))}
       .wrap h1{font-family:var(--serif);font-size:28px;margin:26px 0 3px}
+      /* 左側目錄(寬螢幕顯示,置於置中內容左側空白)—— 比照今日晨報 */
+      .toc{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:calc(100vh - env(safe-area-inset-top,0px));
+        width:calc((100vw - 884px)/2);min-width:150px;max-width:234px;display:none;flex-direction:column;
+        gap:3px;z-index:8;box-sizing:border-box;overflow-y:auto;padding:92px 12px 24px max(16px,env(safe-area-inset-left,0px))}
+      @media (min-width:1200px){.toc{display:flex}}
+      .toc-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:0 10px 7px}
+      .toc a{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted);text-decoration:none;
+        padding:6px 10px;border-radius:8px;border-left:2px solid transparent;cursor:pointer;line-height:1.3}
+      .toc a:hover{color:var(--fg);background:var(--surface)}
+      .toc a.active{color:var(--accent);border-left-color:var(--accent);background:var(--surface);font-weight:600}
+      .toc a .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .toc a .tnum{font-family:var(--mono);font-size:10px;color:var(--faint)}
       .asof{font-family:var(--mono);font-size:12px;color:var(--faint);margin-bottom:6px}
       .intro{font-size:13px;color:var(--muted);margin:0 0 4px;max-width:62ch}
       .seg2{display:flex;gap:7px;margin:16px 0 2px}
@@ -170,7 +182,8 @@ def build_projects():
       }
       .empty{color:var(--faint);padding:24px 2px}
     """
-    main = ('<div class="wrap">'
+    main = ('<nav class="toc" id="toc"></nav>'
+            '<div class="wrap">'
             '<h1 class="cv">项目版 · 各赛道热门与最新</h1>'
             '<div class="asof" id="asof"></div>'
             '<p class="intro cv">以 cn.root 风格「标签」赛道分组:DeFi 赛道取自 DefiLlama(指标 TVL),'
@@ -206,11 +219,20 @@ def build_projects():
       '<a class="pname" href="'+safe(r.url)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a>'+sym(r.symbol)+'</div>'+
       d+tagsHtml(r)+'</div>';
   }
+  function switchView(v){
+    document.querySelectorAll('.seg2 button').forEach(function(x){x.classList.toggle('on',x.dataset.v===v);});
+    document.getElementById('hot').hidden=v!=='hot';
+    document.getElementById('newest').hidden=v!=='new';
+  }
+  var BICON={'基础设施':'🏗️','DeFi':'🪙','CeFi':'🏦','游戏':'🎮','社交娱乐':'💬','其它':'✨'};
   fetch('data/sectors.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(D){
     var a=document.getElementById('asof');if(a)a.textContent='更新時間:'+(D.asof||'');
-    var hh='';var curBucket=null;(D.order||Object.keys(D.hot)).forEach(function(k){
+    var hh='';var curBucket=null;var bkList=[];var bkIdx=-1;(D.order||Object.keys(D.hot)).forEach(function(k){
       var v=D.hot[k];if(!v||!v.rows||!v.rows.length)return;
-      if(v.bucket&&v.bucket!==curBucket){curBucket=v.bucket;hh+='<div class="bucket cv">'+esc(v.bucket)+'</div>';}
+      if(v.bucket&&v.bucket!==curBucket){curBucket=v.bucket;bkIdx++;
+        bkList.push({id:'bk'+bkIdx,name:v.bucket,icon:BICON[v.bucket]||'•',count:0});
+        hh+='<div class="bucket cv" id="bk'+bkIdx+'">'+esc(v.bucket)+'</div>';}
+      if(bkList.length)bkList[bkList.length-1].count+=v.rows.length;
       var meta=(v.total!=null)
         ? '<span class="cv">赛道 TVL</span> <b>'+fv(v.total)+'</b> · '+v.n+' <span class="cv">项目</span>'
         : '<span class="cv">市值榜</span> · CoinGecko';
@@ -226,6 +248,25 @@ def build_projects():
       hh+='</div>';
     });
     var hEl=document.getElementById('hot');hEl.className='';hEl.innerHTML=hh;
+    // 左側目錄:各大類 + 最新收录
+    var toc=document.getElementById('toc');
+    toc.innerHTML='<div class="toc-label cv">目录</div>'+bkList.map(function(b){
+      return '<a data-t="'+b.id+'"><span>'+b.icon+'</span><span class="tn cv">'+esc(b.name)+'</span><span class="tnum">'+b.count+'</span></a>';
+    }).join('')+'<a data-v="new"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
+    var links={};
+    toc.querySelectorAll('a').forEach(function(a){
+      if(a.dataset.t)links[a.dataset.t]=a;
+      a.onclick=function(){
+        if(a.dataset.v==='new'){switchView('new');window.scrollTo({top:0,behavior:'smooth'});return;}
+        switchView('hot');var el=document.getElementById(a.dataset.t);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+      };
+    });
+    if(window._obs)window._obs.disconnect();
+    window._obs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){
+      Object.keys(links).forEach(function(k){links[k].classList.remove('active');});
+      if(links[e.target.id])links[e.target.id].classList.add('active');
+    }});},{rootMargin:'-12% 0px -78% 0px'});
+    bkList.forEach(function(b){var el=document.getElementById(b.id);if(el)window._obs.observe(el);});
     var nh='<div class="panel"><div class="phead"><span class="snm cv">最新收录</span>'+
       '<span class="sen">ALL · listedAt</span><span class="smeta">'+(D.newest||[]).length+' <span class="cv">笔</span> · DeFi</span></div>'+
       '<div class="colhead"><span></span><span class="cv">项目 · 标签 · 生态 · 介绍</span><span class="r cv">上架</span><span class="r">TVL</span></div>';
@@ -238,12 +279,7 @@ def build_projects():
     if(window.__applyLang)window.__applyLang();
   }).catch(function(e){document.getElementById('hot').textContent='載入失敗:'+e;});
 
-  document.querySelectorAll('.seg2 button').forEach(function(b){b.addEventListener('click',function(){
-    document.querySelectorAll('.seg2 button').forEach(function(x){x.classList.remove('on');});
-    b.classList.add('on');var v=b.dataset.v;
-    document.getElementById('hot').hidden=v!=='hot';
-    document.getElementById('newest').hidden=v!=='new';
-  });});
+  document.querySelectorAll('.seg2 button').forEach(function(b){b.addEventListener('click',function(){switchView(b.dataset.v);});});
 })();
 </script>"""
     page = site.shell('CoinginAI晨報 · 項目版', main + script, extra_css=css)
