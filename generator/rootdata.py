@@ -124,6 +124,7 @@ def enrich(name, symbol=None):
             'one_liner': it.get('one_liner') or h.get('introduce'),
             'total_funding': it.get('total_funding'),
             'rd_score': it.get('rd_score'),
+            'rd_hot_index': it.get('rd_hot_index'),
             'token_symbol': it.get('token_symbol'),
             'url': h.get('rootdataurl'),
         }

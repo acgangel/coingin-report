@@ -166,6 +166,8 @@ def build_projects():
         border:1px solid var(--border);border-radius:5px;padding:0 6px;line-height:16px}
       .chip.cat{color:var(--gold);border-color:var(--border-strong)}
       .chip.eco{color:var(--accent);border-color:var(--border-strong)}
+      .chip.hot{color:var(--neg);border-color:var(--border-strong)}
+      .chip.fund{color:var(--gold);border-color:var(--border-strong);font-weight:600}
       .ntag{font-family:var(--mono);font-size:9px;color:var(--pos);border:1px solid var(--pos);
         border-radius:4px;padding:0 4px;line-height:15px}
       .chg{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;text-align:right;padding-top:2px}
@@ -189,10 +191,7 @@ def build_projects():
             '<p class="intro cv">以 cn.root 风格「标签」赛道分组:DeFi 赛道取自 DefiLlama(指标 TVL),'
             '非 DeFi 赛道(Layer1/AI/GameFi/迷因…)取自 CoinGecko(指标 市值);最新收录依 DefiLlama 上架时间。'
             '点名称可连原站。</p>'
-            '<div class="seg2">'
-            '<button class="on cv" data-v="hot">🔥 各赛道热门</button>'
-            '<button class="cv" data-v="new">🆕 最新收录</button></div>'
-            '<div id="hot" class="empty cv">載入中…</div><div id="newest" hidden></div>'
+            '<div id="hot" class="empty cv">載入中…</div><div id="newest"></div>'
             '</div>')
     script = r"""
 <script>
@@ -210,6 +209,8 @@ def build_projects():
     tg.forEach(function(t){h+='<span class="chip cat cv">#'+esc(t)+'</span>';});
     (r.chains||[]).forEach(function(c){h+='<span class="chip eco">'+esc(c)+'</span>';});
     if(r.rank)h+='<span class="chip">#'+r.rank+'</span>';
+    if(r.rd_hot)h+='<span class="chip hot">🔥 '+Math.round(r.rd_hot)+'</span>';
+    if(r.funding)h+='<span class="chip fund">💰 '+fv(r.funding)+'</span>';
     if(r.new)h+='<span class="ntag cv">新</span>';
     return h+'</div>';
   }
@@ -218,11 +219,6 @@ def build_projects():
     return '<div class="nmwrap"><div class="nm">'+
       '<a class="pname" href="'+safe(r.url)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a>'+sym(r.symbol)+'</div>'+
       d+tagsHtml(r)+'</div>';
-  }
-  function switchView(v){
-    document.querySelectorAll('.seg2 button').forEach(function(x){x.classList.toggle('on',x.dataset.v===v);});
-    document.getElementById('hot').hidden=v!=='hot';
-    document.getElementById('newest').hidden=v!=='new';
   }
   var BICON={'基础设施':'🏗️','DeFi':'🪙','CeFi':'🏦','游戏':'🎮','社交娱乐':'💬','其它':'✨'};
   fetch('data/sectors.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(D){
@@ -252,14 +248,10 @@ def build_projects():
     var toc=document.getElementById('toc');
     toc.innerHTML='<div class="toc-label cv">目录</div>'+bkList.map(function(b){
       return '<a data-t="'+b.id+'"><span>'+b.icon+'</span><span class="tn cv">'+esc(b.name)+'</span><span class="tnum">'+b.count+'</span></a>';
-    }).join('')+'<a data-v="new"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
+    }).join('')+'<a data-t="newest"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
     var links={};
-    toc.querySelectorAll('a').forEach(function(a){
-      if(a.dataset.t)links[a.dataset.t]=a;
-      a.onclick=function(){
-        if(a.dataset.v==='new'){switchView('new');window.scrollTo({top:0,behavior:'smooth'});return;}
-        switchView('hot');var el=document.getElementById(a.dataset.t);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
-      };
+    toc.querySelectorAll('a').forEach(function(a){links[a.dataset.t]=a;
+      a.onclick=function(){var el=document.getElementById(a.dataset.t);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
     });
     if(window._obs)window._obs.disconnect();
     window._obs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){
@@ -267,7 +259,9 @@ def build_projects():
       if(links[e.target.id])links[e.target.id].classList.add('active');
     }});},{rootMargin:'-12% 0px -78% 0px'});
     bkList.forEach(function(b){var el=document.getElementById(b.id);if(el)window._obs.observe(el);});
-    var nh='<div class="panel"><div class="phead"><span class="snm cv">最新收录</span>'+
+    var nEl=document.getElementById('newest');if(nEl)window._obs.observe(nEl);
+    var nh='<div class="bucket cv">🆕 最新收录</div>'+
+      '<div class="panel"><div class="phead"><span class="snm cv">全赛道新上架</span>'+
       '<span class="sen">ALL · listedAt</span><span class="smeta">'+(D.newest||[]).length+' <span class="cv">笔</span> · DeFi</span></div>'+
       '<div class="colhead"><span></span><span class="cv">项目 · 标签 · 生态 · 介绍</span><span class="r cv">上架</span><span class="r">TVL</span></div>';
     (D.newest||[]).forEach(function(r,i){
@@ -279,7 +273,6 @@ def build_projects():
     if(window.__applyLang)window.__applyLang();
   }).catch(function(e){document.getElementById('hot').textContent='載入失敗:'+e;});
 
-  document.querySelectorAll('.seg2 button').forEach(function(b){b.addEventListener('click',function(){switchView(b.dataset.v);});});
 })();
 </script>"""
     page = site.shell('CoinginAI晨報 · 項目版', main + script, extra_css=css)

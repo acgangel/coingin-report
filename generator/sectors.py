@@ -20,10 +20,11 @@ import defillama  # noqa: E402
 import coingecko  # noqa: E402
 import rootdata   # noqa: E402
 
-TOP = 5            # 每赛道取前几名
-NEWEST = 12        # 最新收录取几笔
+TOP = 15           # 每赛道取前几名
+NEWEST = 15        # 最新收录取几笔
 RD_CACHE = os.path.join(ROOT, 'data', 'rootdata_cache.json')
-RD_MAX_LOOKUPS = 160   # 单次 build 允许的新 get_item 次数上限(×2 credits);保护月额度
+RD_MAX_LOOKUPS = 160   # 单次 build 允许的新 get_item 次数上限(×2 credits)
+RD_RESERVE = 100       # 预留 credits,绝不花到低于此(动态压低预算)
 
 # 依 cn.root 标签体系:顶层大类(bucket)→ 标签。src: 'llama'(DefiLlama/TVL) | 'gecko'(CoinGecko/市值)
 BUCKETS = ['基础设施', 'DeFi', 'CeFi', '游戏', '社交娱乐', '其它']
@@ -161,6 +162,10 @@ def _enrich(rows, cache, budget):
                 r['tags'] = c['tags']         # RootData 原生标签
             if c.get('one_liner'):
                 r['desc'] = c['one_liner']     # 中文一句话简介
+            if c.get('rd_hot_index') is not None:
+                r['rd_hot'] = c['rd_hot_index']   # RD 热度
+            if c.get('total_funding'):
+                r['funding'] = c['total_funding']  # 累计融资(USD)
             r['rd'] = True
     return budget
 
@@ -202,15 +207,18 @@ def build(protocols=None):
     # RootData enrichment:用真实标签 + 中文简介覆盖(有 key 才做;快取 + 预算上限)
     if rootdata.available():
         cache = _rd_cache_load()
-        budget = RD_MAX_LOOKUPS
+        q0 = rootdata.quota() or {}
+        avail = q0.get('credits') or 0
+        # 动态预算:新查询次数不超过上限,且绝不花到低于 RD_RESERVE(每次 get_item 2 credits)
+        budget = min(RD_MAX_LOOKUPS, max(0, (avail - RD_RESERVE) // 2))
         all_rows = [r for v in hot.values() for r in v['rows']] + newest_rows
         before = sum(1 for r in all_rows if (r.get('name') or '').strip().lower() in cache)
-        budget = _enrich(all_rows, cache, budget)
+        used_budget = _enrich(all_rows, cache, budget)
         _rd_cache_save(cache)
         rd_n = sum(1 for r in all_rows if r.get('rd'))
         q = rootdata.quota() or {}
-        print(f"  [rootdata] enriched={rd_n}/{len(all_rows)} rows · cache_hit_before={before} · "
-              f"新查询={RD_MAX_LOOKUPS - budget} · 剩余credits={q.get('credits')}")
+        print(f"  [rootdata] enriched={rd_n}/{len(all_rows)} rows · 已缓存={before} · 本次预算={budget} · "
+              f"新查询={budget - used_budget} · 剩余credits={q.get('credits')} (保留≥{RD_RESERVE})")
 
     asof = datetime.datetime.utcfromtimestamp(now + 8 * 3600).strftime('%Y-%m-%d %H:%M（UTC+8）')
     out = {'asof': asof, 'order': order, 'buckets': BUCKETS, 'hot': hot,
