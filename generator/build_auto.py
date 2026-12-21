@@ -93,10 +93,6 @@ def main(n=60):
     result = classify.classify(flashes)
     cls = {str(c.get('id')): c for c in result.get('classify', [])}
 
-    protocols = defillama.fetch_protocols()
-    newp = defillama.new_projects(protocols)
-    screen = defillama.screener(protocols)
-
     flat = defaultdict(list)
     grp = defaultdict(lambda: defaultdict(list))
     n_llm = 0
@@ -150,10 +146,6 @@ def main(n=60):
         {'icon': ICON['可关注机会'], 'name': '可关注机会', 'items': insight('watch')},
         trend_section,
         {'icon': ICON['风险预警'], 'name': '风险预警', 'items': insight('risk')},
-        {'icon': ICON['DeFi'], 'name': 'DeFi', 'groups': [
-            {'sub': '过去1天新项目', 'type': 'projects', 'items': newp},
-            {'sub': '项目列表', 'type': 'screen', 'items': []},
-        ]},
         {'icon': ICON['巨鲸动向'], 'name': '巨鲸动向',
          'groups': nonempty([group(s, '巨鲸动向') for s in WHALE_SUBS])},
         {'icon': ICON['行业'], 'name': '行业',
@@ -175,14 +167,14 @@ def main(n=60):
     date = newest.strftime('%Y-%m-%d')
     pub = newest.strftime('%Y/%m/%d %H:%M（UTC+8）')
     data = {'date': date, 'pub': pub, 'title': 'CoinginAI晨报',
-            'sections': sections, 'urls': urls, 'screen': screen}
+            'sections': sections, 'urls': urls}
 
     os.makedirs(os.path.join(ROOT, 'data'), exist_ok=True)
     with open(os.path.join(ROOT, 'data', f'{date}.json'), 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False)
     total = sum(len(s['items']) if 'items' in s else sum(len(g['items']) for g in s['groups'])
                 for s in sections)
-    print(f'wrote data/{date}.json  ({total} items, {len(newp)} new projects, {len(screen)} screener rows)')
+    print(f'wrote data/{date}.json  ({total} items)')
     return date
 
 

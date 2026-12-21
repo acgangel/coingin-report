@@ -28,6 +28,18 @@
 
       .wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) calc(110px + env(safe-area-inset-bottom,0px))}
       .wrap h1{font-family:var(--serif);font-size:30px;margin:30px 0 4px}
+      /* 左側年/月選單(寬螢幕顯示) */
+      .toc{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:calc(100vh - env(safe-area-inset-top,0px));
+        width:calc((100vw - 760px)/2);min-width:150px;max-width:240px;display:none;flex-direction:column;
+        gap:3px;z-index:8;box-sizing:border-box;overflow-y:auto;padding:92px 12px 24px max(16px,env(safe-area-inset-left,0px))}
+      @media (min-width:1200px){.toc{display:flex}}
+      .toc-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:0 10px 7px}
+      .toc a{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--muted);text-decoration:none;
+        padding:6px 10px;border-radius:8px;border-left:2px solid transparent;cursor:pointer;line-height:1.3}
+      .toc a:hover{color:var(--fg);background:var(--surface)}
+      .toc a.active{color:var(--accent);border-left-color:var(--accent);background:var(--surface);font-weight:600}
+      .toc a .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .toc a .tnum{font-family:var(--mono);font-size:10px;color:var(--faint)}
       .mon{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--accent);
         text-transform:uppercase;margin:26px 0 2px}
       a.issue{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;
@@ -36,6 +48,13 @@
       .it-title{font-family:var(--serif);font-weight:700;font-size:20px;line-height:1.3}
       .it-meta{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--faint);white-space:nowrap}
       .empty{color:var(--faint);padding:24px 0}
+      .pager{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:32px 0 8px}
+      .pager button{font-family:var(--mono);font-size:13px;color:var(--muted);background:var(--surface);
+        border:1px solid var(--border);border-radius:8px;padding:6px 11px;cursor:pointer;min-width:38px}
+      .pager button:hover:not(:disabled){color:var(--fg);border-color:var(--accent)}
+      .pager button.on{color:#fff;background:var(--accent);border-color:var(--accent);font-weight:600}
+      .pager button:disabled{opacity:.4;cursor:default}
+      .pager .pgap{color:var(--faint);padding:0 2px}
     </style>
 
 <style>
@@ -61,12 +80,26 @@
   .navctl .tbtn:hover{color:var(--fg)}
   .navctl .tbtn.pwa{color:#fff;background:var(--accent);border-color:var(--accent);font-weight:600}
   .navctl .tbtn.pwa:hover{opacity:.9;color:#fff}
+  /* 手機:漢堡按鈕叫出左側目錄(抽屜) */
+  .navham{display:none;font-size:20px;line-height:1;color:var(--muted);background:none;border:none;cursor:pointer;padding:2px 10px 2px 0}
+  .navham:hover{color:var(--fg)}
+  @media (max-width:1199px){.navham.show{display:inline-flex;align-items:center}}
+  .toc-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:49}
+  .toc-backdrop.open{display:block}
+  @media (max-width:1199px){
+    .toc.open{display:flex!important;position:fixed;top:0;left:0;height:100vh;width:min(82vw,300px);
+      min-width:0;max-width:none;background:var(--bg);border-right:1px solid var(--border);z-index:50;
+      padding:calc(16px + env(safe-area-inset-top,0px)) 14px 24px max(16px,env(safe-area-inset-left,0px));
+      box-shadow:2px 0 18px rgba(0,0,0,.35);overflow-y:auto}
+  }
 </style>
 <header class="sitenav">
+  <button class="navham" id="navHam" aria-label="选单" title="选单">☰</button>
   <a class="brand" href="index.html">CoinginAI 晨報</a>
   <nav class="nlinks">
     <a class="nl" data-p="home" href="index.html">今日晨報</a>
     <a class="nl" data-p="archive" href="archive.html">歷史晨報</a>
+    <a class="nl" data-p="projects" href="projects.html">賽道</a>
     <a class="nl" data-p="about" href="about.html">關於</a>
   </nav>
   <div class="navctl">
@@ -76,9 +109,23 @@
   </div>
 </header>
 <script>(function(){var f=(location.pathname.split('/').pop()||'index.html');
-  var m={'':'home','index.html':'home','archive.html':'archive','about.html':'about'};
+  var m={'':'home','index.html':'home','projects.html':'projects','archive.html':'archive','about.html':'about'};
   var cur=m[f]||(f.indexOf('report')===0?'archive':'');
   document.querySelectorAll('.sitenav a.nl').forEach(function(a){if(a.dataset.p===cur)a.classList.add('active');});
+  // 手機漢堡:開/關左側目錄抽屜(頁面無 .toc 則移除按鈕)
+  document.addEventListener('DOMContentLoaded',function(){
+    var ham=document.getElementById('navHam'),tocEl=document.querySelector('nav.toc');
+    if(!ham)return; if(!tocEl){ham.remove();return;}
+    ham.classList.add('show');
+    var bd=document.createElement('div');bd.className='toc-backdrop';document.body.appendChild(bd);
+    function close(){tocEl.classList.remove('open');bd.classList.remove('open');}
+    ham.addEventListener('click',function(){var o=!tocEl.classList.contains('open');
+      tocEl.classList.toggle('open',o);bd.classList.toggle('open',o);});
+    bd.addEventListener('click',close);
+    tocEl.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;
+      if(a.classList.contains('grp'))return;  // 大分類展開器:不關閉抽屜,讓使用者看到子分類
+      close();});
+  });
   // PWA 安裝按钮:仅在浏览器判定可安装(beforeinstallprompt)时显示
   var btn=document.getElementById('pwaBtn'); if(btn){var dp=null;
     window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;btn.hidden=false;});
@@ -88,33 +135,53 @@
   }
 })();</script>
 
-<div class="wrap"><h1 class="cv">历史晨报</h1><div id="archlist" class="empty">載入中…</div></div>
+<nav class="toc" id="toc"></nav><div class="wrap"><h1 class="cv">历史晨报</h1><div id="archlist" class="empty">載入中…</div></div>
 <script>
 (function(){
+  var PER=20;  // 每頁期數(單一月份內分頁)
+  var el=document.getElementById('archlist'),toc=document.getElementById('toc');
   fetch('data/index.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(list){
-    if(!list.length){document.getElementById('archlist').textContent='尚無晨報';return;}
+    if(!list.length){el.className='';el.textContent='尚無晨報';return;}
     var byMon={},order=[];
-    list.forEach(function(it){
-      var y=it.date.slice(0,4),m=parseInt(it.date.slice(5,7),10),label=y+'年'+m+'月';
-      if(!byMon[label]){byMon[label]=[];order.push(label);}
-      byMon[label].push(it);
-    });
-    var html='';
-    order.forEach(function(label){
-      html+='<div class="mon cv">'+label+'</div>';
-      byMon[label].forEach(function(it){
-        var p=it.date.split('-'),y=p[0],m=parseInt(p[1],10),d=parseInt(p[2],10);
-        var title='「CoinginAI晨报」'+y+'/'+m+'/'+d;
-        var tm=(it.pub||'').split(' ').slice(1).join(' ');
-        var meta=(tm?tm+' · ':'')+it.count+' 条';
-        html+='<a class="issue" href="report.html?d='+it.date+'">'+
-              '<span class="it-title cv">'+title+'</span>'+
-              '<span class="it-meta cv">'+meta+'</span></a>';
-      });
-    });
-    var el=document.getElementById('archlist');el.className='';el.innerHTML=html;
-    if(window.__applyLang)window.__applyLang();
-  }).catch(function(e){document.getElementById('archlist').textContent='載入失敗:'+e;});
+    list.forEach(function(it){var y=it.date.slice(0,4),m=parseInt(it.date.slice(5,7),10),label=y+'年'+m+'月';
+      if(!byMon[label]){byMon[label]=[];order.push(label);}byMon[label].push(it);});
+    function fmt(it){
+      var p=it.date.split('-'),y=p[0],m=parseInt(p[1],10),d=parseInt(p[2],10);
+      var title='「CoinginAI晨报」'+y+'/'+m+'/'+d;
+      var tm=(it.pub||'').split(' ').slice(1).join(' ');
+      var meta=(tm?tm+' · ':'')+it.count+' 条';
+      return '<a class="issue" href="report.html?d='+it.date+'">'+
+             '<span class="it-title cv">'+title+'</span><span class="it-meta cv">'+meta+'</span></a>';
+    }
+    function pager(cur,pages){
+      if(pages<=1)return '';
+      var h='<div class="pager"><button data-p="'+(cur-1)+'"'+(cur===1?' disabled':'')+'>‹ 上一頁</button>';
+      var nums=[];for(var i=1;i<=pages;i++){if(i===1||i===pages||Math.abs(i-cur)<=2)nums.push(i);}
+      var last=0;
+      nums.forEach(function(i){if(last&&i-last>1)h+='<span class="pgap">…</span>';
+        h+='<button class="pnum'+(i===cur?' on':'')+'" data-p="'+i+'">'+i+'</button>';last=i;});
+      return h+'<button data-p="'+(cur+1)+'"'+(cur===pages?' disabled':'')+'>下一頁 ›</button></div>';
+    }
+    var curMon=order[0],curPage=1;
+    function renderList(){
+      var items=byMon[curMon]||[],pages=Math.ceil(items.length/PER);
+      if(curPage>pages)curPage=1;
+      var slice=items.slice((curPage-1)*PER,curPage*PER);
+      var html='<div class="mon cv">'+curMon+'</div>';
+      slice.forEach(function(it){html+=fmt(it);});
+      html+=pager(curPage,pages);
+      el.className='';el.innerHTML=html;
+      el.querySelectorAll('.pager button[data-p]').forEach(function(b){if(b.disabled)return;
+        b.onclick=function(){curPage=parseInt(b.dataset.p,10);renderList();window.scrollTo({top:0});};});
+      if(window.__applyLang)window.__applyLang();
+    }
+    toc.innerHTML='<div class="toc-label cv">年 / 月</div>'+order.map(function(lb){
+      return '<a data-m="'+lb+'"><span class="tn cv">'+lb+'</span><span class="tnum">'+byMon[lb].length+'</span></a>';}).join('');
+    function setActive(){toc.querySelectorAll('a').forEach(function(a){a.classList.toggle('active',a.dataset.m===curMon);});}
+    toc.querySelectorAll('a').forEach(function(a){a.onclick=function(){
+      curMon=a.dataset.m;curPage=1;setActive();renderList();window.scrollTo({top:0});};});
+    setActive();renderList();
+  }).catch(function(e){el.textContent='載入失敗:'+e;});
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>

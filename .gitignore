@@ -1,6 +1,9 @@
 # 本機部署／環境／排程文件,不進版控
 DEPLOY.md
 
+# 本機金鑰(RootData / CoinGecko…),不進版控
+.env
+
 # 截圖暫存
 errimg/
 
