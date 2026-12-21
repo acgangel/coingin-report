@@ -36,6 +36,13 @@
       .it-title{font-family:var(--serif);font-weight:700;font-size:20px;line-height:1.3}
       .it-meta{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--faint);white-space:nowrap}
       .empty{color:var(--faint);padding:24px 0}
+      .pager{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:32px 0 8px}
+      .pager button{font-family:var(--mono);font-size:13px;color:var(--muted);background:var(--surface);
+        border:1px solid var(--border);border-radius:8px;padding:6px 11px;cursor:pointer;min-width:38px}
+      .pager button:hover:not(:disabled){color:var(--fg);border-color:var(--accent)}
+      .pager button.on{color:#fff;background:var(--accent);border-color:var(--accent);font-weight:600}
+      .pager button:disabled{opacity:.4;cursor:default}
+      .pager .pgap{color:var(--faint);padding:0 2px}
     </style>
 
 <style>
@@ -92,30 +99,46 @@
 <div class="wrap"><h1 class="cv">历史晨报</h1><div id="archlist" class="empty">載入中…</div></div>
 <script>
 (function(){
+  var PER=20;  // 每頁期數
+  var el=document.getElementById('archlist');
   fetch('data/index.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(list){
-    if(!list.length){document.getElementById('archlist').textContent='尚無晨報';return;}
-    var byMon={},order=[];
-    list.forEach(function(it){
-      var y=it.date.slice(0,4),m=parseInt(it.date.slice(5,7),10),label=y+'年'+m+'月';
-      if(!byMon[label]){byMon[label]=[];order.push(label);}
-      byMon[label].push(it);
-    });
-    var html='';
-    order.forEach(function(label){
-      html+='<div class="mon cv">'+label+'</div>';
-      byMon[label].forEach(function(it){
-        var p=it.date.split('-'),y=p[0],m=parseInt(p[1],10),d=parseInt(p[2],10);
-        var title='「CoinginAI晨报」'+y+'/'+m+'/'+d;
-        var tm=(it.pub||'').split(' ').slice(1).join(' ');
-        var meta=(tm?tm+' · ':'')+it.count+' 条';
-        html+='<a class="issue" href="report.html?d='+it.date+'">'+
-              '<span class="it-title cv">'+title+'</span>'+
-              '<span class="it-meta cv">'+meta+'</span></a>';
-      });
-    });
-    var el=document.getElementById('archlist');el.className='';el.innerHTML=html;
-    if(window.__applyLang)window.__applyLang();
-  }).catch(function(e){document.getElementById('archlist').textContent='載入失敗:'+e;});
+    if(!list.length){el.className='';el.textContent='尚無晨報';return;}
+    var pages=Math.ceil(list.length/PER);
+    function fmt(it){
+      var p=it.date.split('-'),y=p[0],m=parseInt(p[1],10),d=parseInt(p[2],10);
+      var title='「CoinginAI晨报」'+y+'/'+m+'/'+d;
+      var tm=(it.pub||'').split(' ').slice(1).join(' ');
+      var meta=(tm?tm+' · ':'')+it.count+' 条';
+      return '<a class="issue" href="report.html?d='+it.date+'">'+
+             '<span class="it-title cv">'+title+'</span><span class="it-meta cv">'+meta+'</span></a>';
+    }
+    function pager(cur){
+      if(pages<=1)return '';
+      var h='<div class="pager">';
+      h+='<button data-p="'+(cur-1)+'"'+(cur===1?' disabled':'')+'>‹ 上一頁</button>';
+      var nums=[];for(var i=1;i<=pages;i++){if(i===1||i===pages||Math.abs(i-cur)<=2)nums.push(i);}
+      var last=0;
+      nums.forEach(function(i){if(last&&i-last>1)h+='<span class="pgap">…</span>';
+        h+='<button class="pnum'+(i===cur?' on':'')+'" data-p="'+i+'">'+i+'</button>';last=i;});
+      h+='<button data-p="'+(cur+1)+'"'+(cur===pages?' disabled':'')+'>下一頁 ›</button>';
+      return h+'</div>';
+    }
+    function render(cur){
+      var slice=list.slice((cur-1)*PER,cur*PER);
+      var byMon={},order=[];
+      slice.forEach(function(it){var y=it.date.slice(0,4),m=parseInt(it.date.slice(5,7),10),label=y+'年'+m+'月';
+        if(!byMon[label]){byMon[label]=[];order.push(label);}byMon[label].push(it);});
+      var html='';
+      order.forEach(function(label){html+='<div class="mon cv">'+label+'</div>';
+        byMon[label].forEach(function(it){html+=fmt(it);});});
+      html+=pager(cur);
+      el.className='';el.innerHTML=html;
+      el.querySelectorAll('.pager button[data-p]').forEach(function(b){if(b.disabled)return;
+        b.onclick=function(){var p=parseInt(b.dataset.p,10);if(p>=1&&p<=pages){render(p);window.scrollTo({top:0});}};});
+      if(window.__applyLang)window.__applyLang();
+    }
+    render(1);
+  }).catch(function(e){el.textContent='載入失敗:'+e;});
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
