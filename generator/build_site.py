@@ -145,8 +145,8 @@ def build_about():
   <h2 class="cv">固定分类</h2>
   <p class="cv">每期以固定 8 大分类呈现：可关注机会、总趋势、风险预警、巨鲸动向、行业、AI 相关、工具、观点。其中「可关注机会」与「风险预警」是读完当天新闻后的判断（由 AI 生成）；其余为快讯分类，每条「一行标题 + 原文链接」，点击即可前往出处。</p>
   <p class="cv">「行业」再细分：监管/政策、传统机构、稳定币/支付/RWA、交易所/钱包、安全、投融资、NFT & GameFi & SocialFi & DID & DAO & 内容创作、公链/L2、其他。</p>
-  <h2 class="cv">项目版</h2>
-  <p class="cv">「项目版」以 cn.root 风格「标签」赛道分组，呈现各赛道的热门与最新项目。分类/标签与中文简介来自 RootData；DeFi 赛道排行取自 DefiLlama（指标 TVL），非 DeFi 赛道（Layer1、AI、GameFi、迷因…）取自 CoinGecko（指标 市值）；「最新收录」依 DefiLlama 上架时间。点项目名可连往原站。</p>
+  <h2 class="cv">赛道</h2>
+  <p class="cv">「赛道」以 cn.root 风格「标签」赛道分组，呈现各赛道的热门与最新项目。分类/标签与中文简介来自 RootData；DeFi 赛道排行取自 DefiLlama（指标 TVL），非 DeFi 赛道（Layer1、AI、GameFi、迷因…）取自 CoinGecko（指标 市值）；「最新收录」依 DefiLlama 上架时间。点项目名可连往原站。</p>
   <p class="disc cv">本站内容仅供资讯参考，不构成任何投资建议。资料可能有误差或延迟，请以原始来源为准。CoinginAI 晨报沿用 CoinSummer《AI胡搞Crypto早报》的分类框架自制，与原作者无关。</p>
 </div>"""
     page = site.shell('關於 · CoinginAI晨報', main, extra_css=css)
@@ -174,7 +174,7 @@ def build_projects():
       .toc a .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .toc a .tnum{font-family:var(--mono);font-size:10px;color:var(--faint)}
       .toc a.bkitem .car{font-family:var(--mono);font-size:12px;color:var(--faint);transition:transform .15s;margin-left:1px}
-      .toc a.bkitem.active .car{transform:rotate(90deg);color:var(--accent)}
+      .toc a.bkitem.open .car{transform:rotate(90deg);color:var(--accent)}
       .subtoc{display:none;flex-direction:column;gap:1px;margin:1px 0 4px}
       .subtoc.open{display:flex}
       .toc a.subitem{font-size:12.5px;color:var(--faint);padding:4px 10px 4px 28px;gap:6px}
@@ -310,14 +310,25 @@ def build_projects():
       return '<a class="bkitem" data-m="'+b.id+'"><span>'+b.icon+'</span><span class="tn cv">'+esc(b.name)+'</span><span class="tnum">'+b.count+'</span><span class="car">›</span></a>'+subs;
     }).join('')+'<a class="bkitem" data-m="newest"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
     var secIds=bkList.map(function(b){return b.id;}).concat(['newest']);
+    var current=null;
     function showSec(id,noScroll){
+      current=id;
       secIds.forEach(function(s){var el=document.getElementById(s);if(el)el.hidden=(s!==id);});
-      toc.querySelectorAll('a.bkitem').forEach(function(x){x.classList.toggle('active',x.dataset.m===id);});
+      toc.querySelectorAll('a.bkitem').forEach(function(x){var on=x.dataset.m===id;
+        x.classList.toggle('active',on);x.classList.toggle('open',on);});
       toc.querySelectorAll('.subtoc').forEach(function(st){st.classList.toggle('open',st.dataset.for===id);});
       toc.querySelectorAll('a.subitem').forEach(function(x){x.classList.remove('active');});
       if(!noScroll)window.scrollTo({top:0});
     }
-    toc.querySelectorAll('a.bkitem').forEach(function(a){a.onclick=function(){showSec(a.dataset.m);};});
+    toc.querySelectorAll('a.bkitem').forEach(function(a){a.onclick=function(){
+      var id=a.dataset.m;
+      if(id===current){  // 已顯示 → 再點同一個:切換展開/收起其次級
+        var st=toc.querySelector('.subtoc[data-for="'+id+'"]');
+        if(st){var o=st.classList.toggle('open');a.classList.toggle('open',o);}
+        return;
+      }
+      showSec(id);
+    };});
     toc.querySelectorAll('a.subitem').forEach(function(a){a.onclick=function(e){e.stopPropagation();
       showSec(a.dataset.m,true);
       toc.querySelectorAll('a.subitem').forEach(function(x){x.classList.remove('active');});a.classList.add('active');
@@ -328,7 +339,7 @@ def build_projects():
 
 })();
 </script>"""
-    page = site.shell('CoinginAI晨報 · 項目版', main + script, extra_css=css)
+    page = site.shell('CoinginAI晨報 · 賽道', main + script, extra_css=css)
     open(os.path.join(ROOT, 'projects.html'), 'w', encoding='utf-8').write(page)
 
 
