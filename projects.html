@@ -43,7 +43,10 @@
       .toc a.active{color:var(--accent);border-left-color:var(--accent);background:var(--surface);font-weight:600}
       .toc a .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .toc a .tnum{font-family:var(--mono);font-size:10px;color:var(--faint)}
-      .subtoc{display:flex;flex-direction:column;gap:1px;margin:1px 0 7px}
+      .toc a.bkitem .car{font-family:var(--mono);font-size:12px;color:var(--faint);transition:transform .15s;margin-left:1px}
+      .toc a.bkitem.open .car{transform:rotate(90deg);color:var(--accent)}
+      .subtoc{display:none;flex-direction:column;gap:1px;margin:1px 0 6px}
+      .subtoc.open{display:flex}
       .toc a.subitem{font-size:12.5px;color:var(--faint);padding:4px 10px 4px 28px;gap:6px}
       .toc a.subitem:hover{color:var(--fg)}
       .toc a.subitem.active{color:var(--accent);font-weight:600;border-left-color:var(--accent)}
@@ -241,21 +244,28 @@
       var html='<div class="bucket cv">'+esc(o.bucket)+' <span class="bsep">›</span> '+esc(o.v.zh||en)+'</div>'+panelOf(o);
       hotEl.innerHTML=html;hotEl.hidden=false;newEl.hidden=true;window.scrollTo({top:0});if(window.__applyLang)window.__applyLang();}
     function showNewest(){hotEl.hidden=true;newEl.hidden=false;window.scrollTo({top:0});if(window.__applyLang)window.__applyLang();}
-    // 左側目錄:大類(整個大類)+ 常駐次級(單一賽道);皆為篩選,無下拉
+    // 左側目錄:大分類=展開/收合(不進內容);子分類=顯示單一賽道;最新收录=葉節點
     var toc=document.getElementById('toc');
     toc.innerHTML='<div class="toc-label cv">目录</div>'+bOrder.map(function(b){
       var cnt=byB[b].reduce(function(a,o){return a+o.v.rows.length;},0);
       var subs='<div class="subtoc">'+byB[b].map(function(o){
         return '<a class="subitem" data-sec="'+esc(o.en)+'"><span class="tn cv">'+esc(o.v.zh||o.en)+'</span><span class="tnum">'+o.v.rows.length+'</span></a>';
       }).join('')+'</div>';
-      return '<a class="bkitem" data-bucket="'+esc(b)+'"><span>'+(BICON[b]||'•')+'</span><span class="tn cv">'+esc(b)+'</span><span class="tnum">'+cnt+'</span></a>'+subs;
-    }).join('')+'<a class="bkitem" data-newest="1"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
-    function setActive(a){toc.querySelectorAll('a').forEach(function(x){x.classList.remove('active');});a.classList.add('active');}
-    toc.querySelectorAll('a.bkitem[data-bucket]').forEach(function(a){a.onclick=function(){setActive(a);showBucket(a.dataset.bucket);};});
-    toc.querySelectorAll('a.bkitem[data-newest]').forEach(function(a){a.onclick=function(){setActive(a);showNewest();};});
-    toc.querySelectorAll('a.subitem').forEach(function(a){a.onclick=function(){setActive(a);showSector(a.dataset.sec);};});
-    var firstB=toc.querySelector('a.bkitem[data-bucket]');
-    if(firstB){setActive(firstB);showBucket(firstB.dataset.bucket);}
+      return '<a class="bkitem grp"><span>'+(BICON[b]||'•')+'</span><span class="tn cv">'+esc(b)+'</span><span class="tnum">'+cnt+'</span><span class="car">›</span></a>'+subs;
+    }).join('')+'<a class="bkitem leaf" data-newest="1"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
+    function clearActive(){toc.querySelectorAll('a').forEach(function(x){x.classList.remove('active');});}
+    // 大分類:只展開/收合其子分類(不改內容)
+    toc.querySelectorAll('a.bkitem.grp').forEach(function(a){a.onclick=function(){
+      var st=a.nextElementSibling;var o=st.classList.toggle('open');a.classList.toggle('open',o);};});
+    // 最新收录(葉):顯示內容
+    toc.querySelectorAll('a.bkitem.leaf').forEach(function(a){a.onclick=function(){clearActive();a.classList.add('active');showNewest();};});
+    // 子分類:顯示單一賽道
+    toc.querySelectorAll('a.subitem').forEach(function(a){a.onclick=function(){clearActive();a.classList.add('active');showSector(a.dataset.sec);};});
+    // 預設:展開第一個大類,顯示其第一個子分類
+    var firstGrp=toc.querySelector('a.bkitem.grp');
+    if(firstGrp){var st=firstGrp.nextElementSibling;st.classList.add('open');firstGrp.classList.add('open');
+      var firstSub=st.querySelector('a.subitem');
+      if(firstSub){firstSub.classList.add('active');showSector(firstSub.dataset.sec);}}
     if(window.__applyLang)window.__applyLang();
   }).catch(function(e){document.getElementById('hot').textContent='載入失敗:'+e;});
 
