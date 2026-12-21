@@ -170,61 +170,57 @@
     return h+'</div>';
   }
   function left(r){
-    var d=r.desc?('<div class="desc">'+esc(r.desc)+'</div>'):'';
+    var d=r.desc?('<div class="desc cv">'+esc(r.desc)+'</div>'):'';
     return '<div class="nmwrap"><div class="nm">'+
       '<a class="pname" href="'+safe(r.url)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a>'+sym(r.symbol)+'</div>'+
       d+tagsHtml(r)+'</div>';
   }
   var BICON={'基础设施':'🏗️','DeFi':'🪙','CeFi':'🏦','游戏':'🎮','社交娱乐':'💬','其它':'✨'};
+  function panelHtml(v,k){
+    var meta=(v.total!=null)
+      ? '<span class="cv">赛道 TVL</span> <b>'+fv(v.total)+'</b> · '+v.n+' <span class="cv">项目</span>'
+      : '<span class="cv">市值榜</span> · CoinGecko';
+    var h='<div class="panel"><div class="phead"><span class="snm cv">'+esc(v.zh||k)+'</span>'+
+      '<span class="sen">'+esc(v.en||k)+'</span><span class="smeta">'+meta+'</span></div>'+
+      '<div class="colhead"><span></span><span class="cv">项目 · 介绍 · 标签 · 生态</span>'+
+      '<span class="r h24">24H</span><span class="r cv">'+esc(v.metric||'TVL')+'</span></div>';
+    v.rows.forEach(function(r,i){h+='<div class="rrow"><div class="rank">'+(i+1)+'</div>'+left(r)+chg(r.c1)+'<div class="val">'+fv(r.val)+'</div></div>';});
+    return h+'</div>';
+  }
   fetch('data/sectors.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(D){
     var a=document.getElementById('asof');if(a)a.textContent='更新時間:'+(D.asof||'');
-    var hh='';var curBucket=null;var bkList=[];var bkIdx=-1;(D.order||Object.keys(D.hot)).forEach(function(k){
-      var v=D.hot[k];if(!v||!v.rows||!v.rows.length)return;
-      if(v.bucket&&v.bucket!==curBucket){curBucket=v.bucket;bkIdx++;
-        bkList.push({id:'bk'+bkIdx,name:v.bucket,icon:BICON[v.bucket]||'•',count:0});
-        hh+='<div class="bucket cv" id="bk'+bkIdx+'">'+esc(v.bucket)+'</div>';}
-      if(bkList.length)bkList[bkList.length-1].count+=v.rows.length;
-      var meta=(v.total!=null)
-        ? '<span class="cv">赛道 TVL</span> <b>'+fv(v.total)+'</b> · '+v.n+' <span class="cv">项目</span>'
-        : '<span class="cv">市值榜</span> · CoinGecko';
-      hh+='<div class="panel"><div class="phead"><span class="snm cv">'+esc(v.zh||k)+'</span>'+
-        '<span class="sen">'+esc(v.en||k)+'</span>'+
-        '<span class="smeta">'+meta+'</span></div>'+
-        '<div class="colhead"><span></span><span class="cv">项目 · 介绍 · 标签 · 生态</span>'+
-        '<span class="r h24">24H</span><span class="r cv">'+esc(v.metric||'TVL')+'</span></div>';
-      v.rows.forEach(function(r,i){
-        hh+='<div class="rrow"><div class="rank">'+(i+1)+'</div>'+left(r)+
-          chg(r.c1)+'<div class="val">'+fv(r.val)+'</div></div>';
-      });
-      hh+='</div>';
-    });
+    // 依大類分組,每個大類一個可獨立顯示的 section
+    var byB={},bOrder=[];
+    (D.order||Object.keys(D.hot)).forEach(function(k){var v=D.hot[k];if(!v||!v.rows||!v.rows.length)return;
+      var b=v.bucket||'其它';if(!byB[b]){byB[b]=[];bOrder.push(b);}byB[b].push({v:v,k:k});});
+    var bkList=[],hh='';
+    bOrder.forEach(function(b,bi){var id='bk'+bi,cnt=0,inner='<div class="bucket cv">'+esc(b)+'</div>';
+      byB[b].forEach(function(o){cnt+=o.v.rows.length;inner+=panelHtml(o.v,o.k);});
+      bkList.push({id:id,name:b,icon:BICON[b]||'•',count:cnt});
+      hh+='<section class="bkSec" id="'+id+'">'+inner+'</section>';});
     var hEl=document.getElementById('hot');hEl.className='';hEl.innerHTML=hh;
-    // 左側目錄:各大類 + 最新收录
-    var toc=document.getElementById('toc');
-    toc.innerHTML='<div class="toc-label cv">目录</div>'+bkList.map(function(b){
-      return '<a data-t="'+b.id+'"><span>'+b.icon+'</span><span class="tn cv">'+esc(b.name)+'</span><span class="tnum">'+b.count+'</span></a>';
-    }).join('')+'<a data-t="newest"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
-    var links={};
-    toc.querySelectorAll('a').forEach(function(a){links[a.dataset.t]=a;
-      a.onclick=function(){var el=document.getElementById(a.dataset.t);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
-    });
-    if(window._obs)window._obs.disconnect();
-    window._obs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){
-      Object.keys(links).forEach(function(k){links[k].classList.remove('active');});
-      if(links[e.target.id])links[e.target.id].classList.add('active');
-    }});},{rootMargin:'-12% 0px -78% 0px'});
-    bkList.forEach(function(b){var el=document.getElementById(b.id);if(el)window._obs.observe(el);});
-    var nEl=document.getElementById('newest');if(nEl)window._obs.observe(nEl);
+    // 最新收录(同為一個可篩選 section,id=newest)
     var nh='<div class="bucket cv">🆕 最新收录</div>'+
       '<div class="panel"><div class="phead"><span class="snm cv">全赛道新上架</span>'+
       '<span class="sen">ALL · listedAt</span><span class="smeta">'+(D.newest||[]).length+' <span class="cv">笔</span> · DeFi</span></div>'+
       '<div class="colhead"><span></span><span class="cv">项目 · 标签 · 生态 · 介绍</span><span class="r cv">上架</span><span class="r">TVL</span></div>';
-    (D.newest||[]).forEach(function(r,i){
-      nh+='<div class="rrow"><div class="rank">'+(i+1)+'</div>'+left(r)+
-        '<div class="when cv">'+ago(r.listedAt)+'</div><div class="val">'+fv(r.val)+'</div></div>';
-    });
+    (D.newest||[]).forEach(function(r,i){nh+='<div class="rrow"><div class="rank">'+(i+1)+'</div>'+left(r)+
+      '<div class="when cv">'+ago(r.listedAt)+'</div><div class="val">'+fv(r.val)+'</div></div>';});
     nh+='</div>';
     document.getElementById('newest').innerHTML=nh;
+    // 左側目錄 = 篩選器:點一個大類就只顯示它,並回到頂部
+    var toc=document.getElementById('toc');
+    toc.innerHTML='<div class="toc-label cv">目录</div>'+bkList.map(function(b){
+      return '<a data-t="'+b.id+'"><span>'+b.icon+'</span><span class="tn cv">'+esc(b.name)+'</span><span class="tnum">'+b.count+'</span></a>';
+    }).join('')+'<a data-t="newest"><span>🆕</span><span class="tn cv">最新收录</span><span class="tnum">'+(D.newest||[]).length+'</span></a>';
+    var secIds=bkList.map(function(b){return b.id;}).concat(['newest']);
+    function showSec(id){
+      secIds.forEach(function(s){var el=document.getElementById(s);if(el)el.hidden=(s!==id);});
+      toc.querySelectorAll('a').forEach(function(x){x.classList.toggle('active',x.dataset.t===id);});
+      window.scrollTo({top:0});
+    }
+    toc.querySelectorAll('a').forEach(function(a){a.onclick=function(){showSec(a.dataset.t);};});
+    showSec(bkList.length?bkList[0].id:'newest');   // 预设显示第一个大类
     if(window.__applyLang)window.__applyLang();
   }).catch(function(e){document.getElementById('hot').textContent='載入失敗:'+e;});
 
